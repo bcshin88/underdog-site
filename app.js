@@ -74,6 +74,7 @@ async function home() {
       <div>
         <span class="eyebrow" id="hero-eyebrow"><i class="ti ti-sparkles" aria-hidden="true"></i>사업보고서 · 상장사 분석</span>
         <h1>공개 데이터로 쓰는<br>3년 실행 계획</h1>
+        <p class="uses"><b>이럴 때 쓰세요</b><span>처음 보는 회사를 빠르게 파악할 때</span><span>협력사·거래처를 검토할 때</span><span>경쟁사 흐름을 볼 때</span><span>면접이나 미팅 전에</span></p>
         <p class="lead">회사 이름만 넣으면 사업보고서·국민연금 고용·수출 통계에서 찾은 <b>핵심 발견 3가지</b>와 <b>3년 실행 과제</b>(무엇을, 언제, 누가, 어떤 KPI로)를 보여 드립니다.</p>
         <div id="hero-search"></div>
         <div class="chips"><span class="chips-label">많이 찾는 기업</span>

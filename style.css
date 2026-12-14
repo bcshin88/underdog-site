@@ -710,3 +710,8 @@ details.est[open]>summary h2::after{content:"\25B4"}
 .nav a.nav-2 .ti { font-size: 15px; }
 .nav a.nav-2.on, .nav a.nav-2:hover { color: var(--ink); }
 @media (max-width: 560px) { .nav-sep { height: 28px; margin: 0; } .top-in .nav a.nav-2 { font-size: 11px; } .top-in .nav a.nav-2 .ti { font-size: 18px; } .top-in .nav a { height: auto; line-height: 1.3; } }
+
+/* 첫 화면: 쓰임새 한 줄 */
+.uses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: -4px 0 14px; font-size: 14px; color: var(--ink-2); }
+.uses b { margin-right: 10px; color: var(--ink); font-weight: 700; }
+.uses span + span::before { content: "·"; margin: 0 8px; color: var(--ink-3); }
