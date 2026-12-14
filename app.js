@@ -61,7 +61,7 @@ function dogRows(dogs) {
     <td class="hide-m muted">${esc(d.industry)}</td>
     <td class="num">${d.revenue}</td>
     <td class="num">${d.then}<span class="arrow">→</span><b>${d.now}</b></td>
-    <td class="num hide-m">상위 ${d.top_then}%<span class="arrow">→</span><b>상위 ${d.top_now}%</b></td></tr>`).join("");
+    <td class="num hide-m">${topPct(d.top_then)}<span class="arrow">→</span><b>${topPct(d.top_now)}</b></td></tr>`).join("");
 }
 
 const DOG_HEAD = `<thead><tr><th>기업</th><th class="hide-m">업종</th><th class="num">매출</th><th class="num">영업이익률 변화</th><th class="num hide-m">업종 내 위치</th></tr></thead>`;
@@ -85,16 +85,12 @@ async function home() {
 
     <section class="section" id="home-daily"></section>
 
-    <section class="section">
-      <div class="section-head"><h2 class="h2i"><i class="ti ti-news" aria-hidden="true"></i>데이터 브리핑</h2><a class="btn" href="#/news">전체 보기 <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div>
-      <div class="chips" style="margin-top:8px" id="home-briefs"></div>
-    </section>
 
-    <section class="section" id="home-disc"></section>
 
-    <section class="section">
-      <div class="section-head"><h2 class="h2i"><i class="ti ti-list-numbers" aria-hidden="true"></i>랭킹으로 찾기</h2><a class="btn" href="#/screen">조건검색 <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div>
-      <div class="chips" style="margin-top:8px">${Object.entries(PRESETS).map(([k, p]) => `<a class="chip" href="#/screen?p=${k}"><i class="ti ${p.icon}" aria-hidden="true"></i>${p.label}</a>`).join("")}</div>
+
+    <section class="section" id="home-cases">
+      <div class="section-head"><h2 class="h2i"><i class="ti ti-notebook" aria-hidden="true"></i>심층 분석 <span class="h-note">사업기획 보고서 형식 · 숫자 검수 후 게시</span></h2><a class="btn" href="#/cases">전체 보기 <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div>
+      <div class="case-l">${CASES.slice(0, 3).map(([slug, co, , title, sum]) => `<a class="case-c" href="#/cases/${slug}"><span class="muted small">${esc(co)}</span><b>${esc(title)}</b><p>${esc(sum)}</p></a>`).join("")}</div>
     </section>
 
     <section class="section" id="home-dogs">
@@ -103,16 +99,11 @@ async function home() {
     </section>
 
     <section class="section">
-      <h2 class="h2i"><i class="ti ti-bulb" aria-hidden="true"></i>이런 걸 알 수 있어요</h2>
-      <div class="features">
-        <div class="feature"><div class="f-ic ic-green"><i class="ti ti-map-2" aria-hidden="true"></i></div><b>3년 실행 과제</b><p>공시 데이터의 근거마다 무엇을, 언제, 누가, 어떤 KPI로 할지 정리합니다.</p></div>
-        <div class="feature"><div class="f-ic ic-blue"><i class="ti ti-chart-pie" aria-hidden="true"></i></div><b>사업 구성</b><p>사업보고서 원문에서 부문·제품·지역 매출, 가동률, 수주잔고를 뽑아 봅니다.</p></div>
-        <div class="feature"><div class="f-ic ic-amber"><i class="ti ti-users-group" aria-hidden="true"></i></div><b>월·분기 고용 흐름</b><p>국민연금 가입자로 사업보고서보다 빠르게 인력 변화를 봅니다.</p></div>
-        <div class="feature"><div class="f-ic ic-rose"><i class="ti ti-scale" aria-hidden="true"></i></div><b>강점과 약점</b><p>규모가 비슷한 20곳과 비교해 앞서는 지표와 뒤처지는 지표를 짚습니다.</p></div>
-      </div>
+      <div class="section-head"><h2 class="h2i"><i class="ti ti-news" aria-hidden="true"></i>데이터 브리핑</h2><a class="btn" href="#/news">전체 보기 <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div>
+      <div class="chips" style="margin-top:8px" id="home-briefs"></div>
     </section>
 
-    <div class="statbar" id="home-stat"></div>`;
+`;
   const byId = (id) => document.getElementById(id);
   Promise.all([load("data/meta.json"), load("data/underdogs.json")]).then(([meta, dogs]) => {
     if (!byId("hero-eyebrow")) return;  // 그사이 다른 페이지로 이동
@@ -124,18 +115,13 @@ async function home() {
         <div class="p-ind">${esc(top.industry)}</div>
         <div class="p-big"><b>${top.now}</b><span class="muted">영업이익률 (3년 전 ${top.then})</span></div>
         <div class="p-rows">
-          <div><span>업종 내 위치</span><b>상위 ${top.top_then}% → 상위 ${top.top_now}%</b></div>
+          <div><span>업종 내 위치</span><b>${topPct(top.top_then)} → ${topPct(top.top_now)}</b></div>
           <div><span>매출</span><b>${top.revenue}</b></div>
         </div>
         <a class="p-link" href="#/c/${top.stock}">대시보드 보기 <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
       </aside>`;
     byId("home-dogs").querySelector("p").outerHTML = `<p class="section-desc">3년 전 업종 안에서 영업이익률 하위권이었다가 ${meta.year}년 상위 25% 안으로 올라선 회사들입니다. (매출 1,000억 원 이상)</p>
       <table class="t">${DOG_HEAD}<tbody>${dogRows(dogs.slice(0, 6))}</tbody></table>`;
-    byId("home-stat").innerHTML = `
-      <div><i class="ti ti-building" aria-hidden="true"></i><b>${meta.companies.toLocaleString()}곳</b><span>분석 대상 상장사</span></div>
-      <div><i class="ti ti-file-analytics" aria-hidden="true"></i><b>5개년</b><span>사업보고서 재무·직원</span></div>
-      <div><i class="ti ti-users" aria-hidden="true"></i><b>${meta.nps_months || 0}개월</b><span>국민연금 고용 데이터</span></div>
-      <div><i class="ti ti-world" aria-hidden="true"></i><b>${(meta.overseas_companies || 0).toLocaleString()}곳</b><span>해외법인 보유 기업</span></div>`;
   }).catch(() => { const el = byId("home-dogs"); if (el) el.remove(); });
   mountSearch(document.getElementById("hero-search"), true);
   load("data/daily.json").then((dl) => { const el = document.getElementById("home-daily");
@@ -146,13 +132,6 @@ async function home() {
   }).catch(() => { const el = document.getElementById("home-daily"); if (el) el.remove(); });
   load("data/briefs.json").then((bs) => { const el = document.getElementById("home-briefs");
     if (el) el.innerHTML = bs.map((b) => `<a class="chip" href="#/news">${esc(b.title)}</a>`).join(""); }).catch(() => {});
-  load("data/disclosures.json").then((list) => {
-    const big = list.filter((x) => (x.cat === "조달" && x.ratio >= 0.1) || x.cat === "위험" || (x.cat === "주주환원" && x.ratio >= 0.01)).slice(0, 6);
-    const el = document.getElementById("home-disc");
-    if (el && big.length) el.innerHTML = `<div class="section-head"><h2 class="h2i"><i class="ti ti-file-description" aria-hidden="true"></i>눈여겨볼 최근 공시</h2><a class="btn" href="#/disclosures">전체 보기 <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div>
-      <p class="section-desc">자기자본 10% 이상 자금 조달, 위험 공시, 1% 이상 자기주식 취득</p><ul class="disc-list">${big.map((x) => discItem(x, true)).join("")}</ul>`;
-    else if (el) el.remove();
-  }).catch(() => { const el = document.getElementById("home-disc"); if (el) el.remove(); });
 }
 
 /* 오늘의 리포트: 매일 포인트가 뚜렷한 3곳 (daily.py). 문장은 대시보드의 핵심 발견·전략 방향·3년 과제를 옮긴 것 */
@@ -1560,6 +1539,8 @@ const FIND_ICON = { 시장: "ti-ship", 사업: "ti-chart-pie", 수익성: "ti-co
   "최근 실적": "ti-calendar-stats", 인력: "ti-users", 제품: "ti-package", 성장: "ti-trending-up",
   비용: "ti-receipt", 건전성: "ti-shield-half", "이익 구성": "ti-chart-pie", 생산성: "ti-user-dollar",
   "이자 마진": "ti-percentage", 조달: "ti-building-bank", "위험 선호": "ti-chart-candle", "보험 본업": "ti-umbrella" };
+/* 업종 내 위치: '상위 89%'는 읽기 어렵다 → 50을 넘으면 '하위 11%' */
+const topPct = (t) => t == null ? "–" : t > 50 ? `하위 ${Math.max(1, 100 - t)}%` : `상위 ${t}%`;
 /* 한눈에: 처음 10초 안에 읽을 3줄. 국면(전략 방향) · 가장 이례적인 숫자 · 먼저 물을 것. 숫자는 핵심 발견 1번과 같은 것 */
 function glanceCard(d) {
   const c = d.consult || {}, f = (d.findings || [])[0];
