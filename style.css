@@ -678,7 +678,7 @@ details.sim[open] .sim-open { font-size: 0; } details.sim[open] .sim-open .ti { 
   .s-toggle { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--accent); font-size: 20px; cursor: pointer; }
   .top-in .logo { margin-right: 0; }
   .top.s-open .search { display: block; order: 2; flex: 1 1 100%; }
-  .top-in .nav { display: grid; grid-template-columns: repeat(6, 1fr); width: calc(100% + 40px); margin: 0 -20px; padding: 0 6px 6px; overflow: visible; }
+  .top-in .nav { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(2, 1fr); align-items: center; width: calc(100% + 40px); margin: 0 -20px; padding: 0 6px 6px; overflow: visible; }
   .top-in .nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; white-space: nowrap; }
   .top-in .nav span { display: inline; }
   .top-in .nav .ti { font-size: 18px; }
@@ -701,3 +701,11 @@ details.est>summary::-webkit-details-marker{display:none}
 details.est>summary h2::after{content:"\25BE";margin-left:6px;color:var(--ink-3);font-size:14px}
 details.est[open]>summary h2::after{content:"\25B4"}
 .est-b{font-size:12px;font-weight:600;color:var(--ink-2);background:var(--bg-2);border:1px dashed var(--ink-3);border-radius:999px;padding:1px 8px;vertical-align:middle}
+
+/* 상단 메뉴: 주 메뉴(조건검색·분석·인사이트) | 보조(관심기업·방법·검증). 홈은 로고로 간다 */
+.nav { align-items: center; }
+.nav-sep { width: 1px; height: 20px; background: var(--line); margin: 0 8px; flex: none; }
+.nav a.sub { color: var(--ink-3); font-weight: 500; font-size: 13px; }
+.nav a.sub .ti { font-size: 15px; }
+.nav a.sub.on, .nav a.sub:hover { color: var(--ink); }
+@media (max-width: 560px) { .nav-sep { height: 28px; margin: 0; } .top-in .nav a.sub { font-size: 11px; } }
