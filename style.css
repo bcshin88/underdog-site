@@ -671,3 +671,20 @@ details.sim[open] .sim-open { font-size: 0; } details.sim[open] .sim-open .ti { 
 .nav-badge { position: absolute; top: -4px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
 .watch-since { background: var(--bg-2); border-radius: 10px; padding: 10px 14px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
 .statbar:empty{display:none}
+
+/* 좁은 화면: 상단 검색은 돋보기 버튼으로 열고, 메뉴 6개는 아이콘 위 글자로 한 줄에 */
+.s-toggle { display: none; }
+@media (max-width: 560px) {
+  .s-toggle { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--accent); font-size: 20px; cursor: pointer; }
+  .top-in .logo { margin-right: 0; }
+  .top.s-open .search { display: block; order: 2; flex: 1 1 100%; }
+  .top-in .nav { display: grid; grid-template-columns: repeat(6, 1fr); width: calc(100% + 40px); margin: 0 -20px; padding: 0 6px 6px; overflow: visible; }
+  .top-in .nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; white-space: nowrap; }
+  .top-in .nav span { display: inline; }
+  .top-in .nav .ti { font-size: 18px; }
+}
+.pbars { display: grid; gap: 6px; margin-top: 12px; }
+.pbars div { display: grid; grid-template-columns: 84px 1fr 40px; align-items: center; gap: 8px; font-size: 12px; }
+.pbars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.pbars i { display: block; height: 8px; border-radius: 4px; background: var(--accent); opacity: .75; }
+.pbars b { text-align: right; }

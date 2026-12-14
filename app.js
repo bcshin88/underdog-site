@@ -102,8 +102,6 @@ async function home() {
       <p class="muted small">불러오는 중…</p>
     </section>
 
-    <div id="home-macro"></div>
-
     <section class="section">
       <h2 class="h2i"><i class="ti ti-bulb" aria-hidden="true"></i>이런 걸 알 수 있어요</h2>
       <div class="features">
@@ -140,7 +138,6 @@ async function home() {
       <div><i class="ti ti-world" aria-hidden="true"></i><b>${(meta.overseas_companies || 0).toLocaleString()}곳</b><span>해외법인 보유 기업</span></div>`;
   }).catch(() => { const el = byId("home-dogs"); if (el) el.remove(); });
   mountSearch(document.getElementById("hero-search"), true);
-  macroSection().then((h) => { const el = document.getElementById("home-macro"); if (el) el.innerHTML = h; });
   load("data/daily.json").then((dl) => { const el = document.getElementById("home-daily");
     if (!el) return;
     if (!dl.reports || !dl.reports.length) { el.remove(); return; }
@@ -765,22 +762,7 @@ function interviewSection(d) {
 }
 
 
-/* ---------------- 거시 지표·관련 기사 (키가 있을 때만 데이터가 생김) ---------------- */
-
-async function macroSection() {
-  let m;
-  try { m = await load("data/macro.json"); } catch { return ""; }
-  const ok = m.series.filter((x) => x.points.length >= 3);
-  if (!ok.length) return "";
-  return `<section class="section">
-    <h2 class="h2i"><i class="ti ti-world-dollar" aria-hidden="true"></i>거시 경제</h2>
-    <p class="section-desc">${m.source} · ${m.fetched} 수집</p>
-    <div class="kpis">${ok.map((x) => { const pts = x.points.slice(-60); const last = pts[pts.length - 1];
-      const ticks = pts.map((p, i) => [i, p.t]).filter(([, t]) => t.endsWith("01")).map(([i, t]) => [i, t.slice(0, 4)]);
-      return `<div class="kpi"><div class="k-label">${esc(x.name)}</div><div class="k-value">${last.v.toLocaleString()}${x.unit === "%" ? "%" : ""}</div>
-        <div class="k-delta">${last.t.slice(0, 4)}.${last.t.slice(4)} 기준</div>${chart(pts.map((p) => p.v), [], "num", { ticks })}</div>`; }).join("")}</div>
-  </section>`;
-}
+/* ---------------- 관련 기사 ---------------- */
 
 const NEWS_IC = { "수주·계약": "ti-file-certificate", "투자·증설": "ti-building-factory-2", "제품·R&D": "ti-flask", "제휴·M&A": "ti-affiliate", "해외": "ti-world", "실적": "ti-chart-bar" };
 
@@ -1012,7 +994,7 @@ function groupBars(groups, yrs, label) {
 /* 부문·제품별 매출 칸: 매출이 큰 부문 3개를 재작년·작년·올해 막대 3개씩 나란히 비교한다 */
 function segmentCard(b, year, fallback) {
   const named = ((b && b.segments) || []).filter((s) => !/기타/.test(s.name) && s.values && s.values[0] > 0);
-  if (named.length < 2) return fallback ? kpiCard(fallback) : "";
+  if (named.length < 2) return productCard(b) || (fallback ? kpiCard(fallback) : "");
   const top = named.slice().sort((x, y) => y.values[0] - x.values[0]).slice(0, 3);
   const yrs = [year - 2, year - 1, year].map((y) => `'${String(y).slice(2)}`);
   // values: [올해, 작년, 재작년] → 왼쪽부터 재작년·작년·올해
@@ -1023,6 +1005,17 @@ function segmentCard(b, year, fallback) {
   return `<div class="kpi"><div class="k-label"><i class="ti ti-chart-pie" aria-hidden="true"></i>부문·제품별 매출${warn}</div>
     <div class="k-value">${esc(main.name)} <span class="k-alt">비중 ${fmtPct(main.share, 0)}</span></div>
     <div class="k-delta">${fast ? `가장 빨리 큼: ${esc(fast.name)} <b class="${fast.growth >= 0 ? "good-t" : "bad-t"}">${fmtPct(fast.growth, 1, true)}</b>` : "사업보고서 원문 표 기준"}</div>${chart}</div>`;
+}
+
+/* 부문 표가 한 줄뿐인 회사(예: 식품 한 부문)는 제품 표로 같은 칸을 채운다. 핵심 발견의 '제품 비중'과 같은 출처 */
+function productCard(b) {
+  const ps = ((b && b.products) || []).filter((p) => !/기타/.test(p.name) && p.share > 0).slice(0, 4);
+  if (ps.length < 2) return "";
+  const max = Math.max(...ps.map((p) => p.share));
+  return `<div class="kpi"><div class="k-label"><i class="ti ti-chart-pie" aria-hidden="true"></i>제품별 매출 비중</div>
+    <div class="k-value">${esc(ps[0].name)} <span class="k-alt">비중 ${fmtPct(ps[0].share, 0)}</span></div>
+    <div class="k-delta">사업보고서 주요 제품 표 기준 (부문 표는 한 부문뿐)</div>
+    <div class="pbars">${ps.map((p) => `<div><span>${esc(p.name)}</span><i style="width:${Math.round(p.share / max * 100)}%"></i><b>${fmtPct(p.share, 0)}</b></div>`).join("")}</div></div>`;
 }
 
 /* 재무상태 칸: 자산·부채·자본을 재작년·작년·올해 막대로. 큰 숫자는 부채비율 */
@@ -1915,7 +1908,7 @@ async function casesPage() {
     <div class="case-l">${dl.reports.map((r, i) => `<a class="case-c" href="#/daily?n=${i + 1}"><span class="muted small">${esc(r.name)} · ${esc(r.industry)}</span><b>${esc(r.headline)}</b><p>${esc(r.findings.slice(1).map((f) => f.head).join(" · "))}</p></a>`).join("")}</div>
     <h2 class="h2i" style="margin-top:28px"><i class="ti ti-notebook" aria-hidden="true"></i>심층 분석 <span class="h-note">사업기획 보고서 형식 · 검수 후 게시</span></h2>` : "";
   app.innerHTML = `<article class="method" style="max-width:900px">
-    <h1>분석</h1>
+    <div class="section-head"><h1>분석</h1><a class="btn" href="feed.xml" title="RSS 리더에 이 주소를 넣으면 새 리포트·분석을 받아 볼 수 있습니다"><i class="ti ti-rss" aria-hidden="true"></i>RSS 구독</a></div>
     <p class="muted">Underdog이 공시·통계에서 찾은 숫자를 사업기획 보고서 형식(질문 → 핵심 숫자 → 분석 → 가설과 확인할 것 → 권고)으로 정리했습니다. 공개 데이터로 본 외부 시각이며, 권고는 검증 전 가설입니다.</p>
     ${daily}
     <div class="case-l">${CASES.map(([slug, co, , title, sum]) => `<a class="case-c" href="#/cases/${slug}"><span class="muted small">${esc(co)}</span><b>${esc(title)}</b><p>${esc(sum)}</p></a>`).join("")}</div>
@@ -1965,6 +1958,14 @@ async function route() {
 }
 
 mountSearch(document.getElementById("top-search"));
+// 좁은 화면의 돋보기 버튼: 상단 검색창을 열고 닫는다. 페이지를 옮기면 닫는다
+(() => {
+  const btn = document.getElementById("s-toggle"), top = btn && btn.closest("header");
+  if (!btn || !top) return;
+  const set = (on) => { top.classList.toggle("s-open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); };
+  btn.addEventListener("click", () => { const on = !top.classList.contains("s-open"); set(on); if (on) { const i = document.querySelector("#top-search input"); if (i) i.focus(); } });
+  window.addEventListener("hashchange", () => set(false));
+})();
 const setTopH = () => document.documentElement.style.setProperty("--top-h", `${document.querySelector(".top").offsetHeight}px`);
 window.addEventListener("resize", setTopH); setTopH();
 window.addEventListener("hashchange", route);
