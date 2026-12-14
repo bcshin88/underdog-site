@@ -705,7 +705,8 @@ details.est[open]>summary h2::after{content:"\25B4"}
 /* 상단 메뉴: 주 메뉴(조건검색·분석·인사이트) | 보조(관심기업·방법·검증). 홈은 로고로 간다 */
 .nav { align-items: center; }
 .nav-sep { width: 1px; height: 20px; background: var(--line); margin: 0 8px; flex: none; }
-.nav a.sub { color: var(--ink-3); font-weight: 500; font-size: 13px; }
-.nav a.sub .ti { font-size: 15px; }
-.nav a.sub.on, .nav a.sub:hover { color: var(--ink); }
-@media (max-width: 560px) { .nav-sep { height: 28px; margin: 0; } .top-in .nav a.sub { font-size: 11px; } }
+.nav a.nav-2 { color: var(--ink-3); font-weight: 500; font-size: 13px; margin: 0; }
+.nav a { line-height: 22px; height: 36px; box-sizing: border-box; }
+.nav a.nav-2 .ti { font-size: 15px; }
+.nav a.nav-2.on, .nav a.nav-2:hover { color: var(--ink); }
+@media (max-width: 560px) { .nav-sep { height: 28px; margin: 0; } .top-in .nav a.nav-2 { font-size: 11px; } .top-in .nav a.nav-2 .ti { font-size: 18px; } .top-in .nav a { height: auto; line-height: 1.3; } }
