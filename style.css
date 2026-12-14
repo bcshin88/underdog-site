@@ -688,3 +688,16 @@ details.sim[open] .sim-open { font-size: 0; } details.sim[open] .sim-open .ti { 
 .pbars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .pbars i { display: block; height: 8px; border-radius: 4px; background: var(--accent); opacity: .75; }
 .pbars b { text-align: right; }
+
+/* 한눈에 (기업 페이지 맨 위 3줄) */
+.glance{display:grid;gap:10px;margin:4px 0 18px;padding:16px 18px;border-left:4px solid var(--accent)}
+.gl-r{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:baseline;line-height:1.55}
+.gl-k{font-size:13px;color:var(--ink-3);font-weight:600}
+@media (max-width:560px){.gl-r{grid-template-columns:1fr;gap:2px}}
+
+/* 추정 칸 (연결 후보): 접어 두고 표시를 단다 */
+details.est>summary{list-style:none;cursor:pointer}
+details.est>summary::-webkit-details-marker{display:none}
+details.est>summary h2::after{content:"\25BE";margin-left:6px;color:var(--ink-3);font-size:14px}
+details.est[open]>summary h2::after{content:"\25B4"}
+.est-b{font-size:12px;font-weight:600;color:var(--ink-2);background:var(--bg-2);border:1px dashed var(--ink-3);border-radius:999px;padding:1px 8px;vertical-align:middle}

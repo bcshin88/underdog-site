@@ -1539,8 +1539,11 @@ function chainSection(c) {
     ${rows.map((r) => `<tr><td><a href="#/c/${r.stock}">${esc(r.name)}</a></td><td class="muted small">${esc(r.products || r.industry)}</td><td class="num">${fmtWon(r.revenue)}</td>${cols.map(([, f]) => `<td class="num">${f(r)}</td>`).join("")}</tr>`).join("")}
     </tbody></table></div>` : `<p class="muted small">조건에 맞는 상장사가 없습니다.</p>`;
   const pct = (v, sign) => v == null ? "–" : fmtPct(v, 1, sign);
-  return `<div class="section">
-    <h2 class="h2i"><i class="ti ti-arrows-left-right" aria-hidden="true"></i>연결 후보 <span class="h-note">${esc(c.basis)} 기준 추정 · 실제 거래 여부는 확인 필요</span></h2>
+  // 공시 숫자가 아니라 업종표·주요 제품 글귀로 짐작한 칸이라 접어 두고 '추정' 표시를 단다 (확실한 숫자와 같은 무게로 보이지 않게)
+  const names = [...c.suppliers, ...c.customers].slice(0, 4).map((r) => r.name).join(", ");
+  return `<details class="section est">
+    <summary><h2 class="h2i"><i class="ti ti-arrows-left-right" aria-hidden="true"></i>연결 후보 <span class="est-b">추정</span> <span class="h-note">${esc(names)} 등 · 펼쳐 보기</span></h2></summary>
+    <p class="muted small" style="margin:4px 0 12px">${esc(c.basis)} 기준으로 짐작한 후보입니다. 실제 거래 관계를 확인한 목록이 아니며, 공급·고객 관계는 공시로 확인되지 않습니다.</p>
     <div class="grid2">
       <div><div class="sub"><i class="ti ti-truck-delivery" aria-hidden="true"></i> 원가 절감 · 대체 공급사 후보 <span class="muted small">흑자, 부채비율 200% 이하, 규모 순</span></div>
         ${tbl(c.suppliers, [["영업이익률", (r) => pct(r.margin)], ["부채비율", (r) => pct(r.debt)]])}</div>
@@ -1549,7 +1552,7 @@ function chainSection(c) {
           ? tbl(c.customers, [["직원 수", (r) => `${(r.employees || 0).toLocaleString()}명`], ["고용 증가", (r) => `<span class="good-t">${pct(r.hire_growth, true)}</span>`]])
           : tbl(c.customers, [["매출 증가율", (r) => `<span class="good-t">${pct(r.growth, true)}</span>`], ["설비투자/매출", (r) => pct(r.capex_ratio)]])}</div>
     </div>
-  </div>`;
+  </details>`;
 }
 
 /* 핵심 발견: 이 회사에만 해당하는 숫자 가운데 가장 이례적인 3가지 (planning.findings) */
@@ -1557,9 +1560,22 @@ const FIND_ICON = { 시장: "ti-ship", 사업: "ti-chart-pie", 수익성: "ti-co
   "최근 실적": "ti-calendar-stats", 인력: "ti-users", 제품: "ti-package", 성장: "ti-trending-up",
   비용: "ti-receipt", 건전성: "ti-shield-half", "이익 구성": "ti-chart-pie", 생산성: "ti-user-dollar",
   "이자 마진": "ti-percentage", 조달: "ti-building-bank", "위험 선호": "ti-chart-candle", "보험 본업": "ti-umbrella" };
-function findingsBox(fs) {
-  if (!fs || !fs.length) return "";
-  return `<div class="section finds"><h2 class="h2i"><i class="ti ti-bulb" aria-hidden="true"></i>핵심 발견 <span class="h-note">이 회사 숫자 중 가장 눈에 띄는 ${fs.length}가지</span></h2>
+/* 한눈에: 처음 10초 안에 읽을 3줄. 국면(전략 방향) · 가장 이례적인 숫자 · 먼저 물을 것. 숫자는 핵심 발견 1번과 같은 것 */
+function glanceCard(d) {
+  const c = d.consult || {}, f = (d.findings || [])[0];
+  if (!c.posture && !f) return "";
+  const ask = f ? (f.so.includes(" — ") ? f.so.split(" — ").slice(1).join(" — ") : f.so) : (c.questions || [])[0];
+  const row = (k, v) => v ? `<div class="gl-r"><span class="gl-k">${k}</span><div>${v}</div></div>` : "";
+  return `<div class="card glance" aria-label="한눈에">
+    ${row("국면", c.posture ? `<b>${esc(c.posture)}</b>${c.move ? ` — ${esc(c.move)}` : ""}` : "")}
+    ${row("눈에 띄는 숫자", f ? `<b>${esc(f.head)}</b>` : "")}
+    ${row("먼저 물을 것", ask ? esc(ask) : "")}
+  </div>`;
+}
+function findingsBox(fs, skip = 0) {
+  fs = (fs || []).slice(skip);
+  if (!fs.length) return "";
+  return `<div class="section finds"><h2 class="h2i"><i class="ti ti-bulb" aria-hidden="true"></i>${skip ? "다른 발견" : "핵심 발견"} <span class="h-note">이 회사 숫자 중 ${skip ? "그다음으로 " : "가장 "}눈에 띄는 ${fs.length}가지</span></h2>
     <ol class="find-l">${fs.map((f) => `<li><i class="ti ${FIND_ICON[f.kind] || "ti-point"}" aria-hidden="true"></i><div><b>${esc(f.head)}</b><p>${esc(f.so)}</p></div><span class="find-k">${esc(f.kind)}</span></li>`).join("")}</ol></div>`;
 }
 
@@ -1799,13 +1815,14 @@ async function company(code) {
         <a class="btn primary" href="#/c/${d.stock}/report"><i class="ti ti-file-text" aria-hidden="true"></i>전체 리포트</a>
       </div>
     </div>
+    ${glanceCard(d)}
     <nav class="subnav ptabs" aria-label="기업 페이지 메뉴"><div class="subnav-in">${PANELS.map(([k, label]) => `<a href="#" data-panel="${k}">${label}</a>`).join("")}</div></nav>
 
     <section class="panel" data-panel="overview">
-      ${profileCard(d)}
-      ${findingsBox(d.findings)}
+      ${findingsBox(d.findings, glanceCard(d) && d.findings && d.findings.length ? 1 : 0)}
       ${alertsBox(d.alerts)}
       ${quarterSection(d.quarter)}
+      ${profileCard(d)}
       <h2 class="h2i"><i class="ti ti-chart-dots" aria-hidden="true"></i>핵심 지표 <span class="h-note">${d.year} 사업보고서 · 5년 추이</span></h2>
       <div class="kpis k8">${kpiGrid(d)}</div>
       ${dqNote(d)}
