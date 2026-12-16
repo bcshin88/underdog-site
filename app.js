@@ -20,7 +20,7 @@ async function load(path) {
 
 function mountSearch(el, big = false) {
   el.className = "search" + (big ? " big" : "");
-  el.innerHTML = `<i class="ti ti-search s-ico" aria-hidden="true"></i><input type="search" placeholder="${big ? "회사명 또는 종목코드 (예: 삼성전자)" : "회사명·종목코드 검색"}" autocomplete="off" aria-label="기업 검색"><div class="results" role="listbox"></div>`;
+  el.innerHTML = `<i class="ti ti-search s-ico" aria-hidden="true"></i><input type="search" placeholder="${big ? "회사명 또는 종목코드 (예: 삼성전자, 005930)" : "회사명·종목코드 검색"}" autocomplete="off" aria-label="기업 검색"><div class="results" role="listbox"></div>`;
   const input = el.querySelector("input");
   const box = el.querySelector(".results");
   let items = [], sel = -1;
