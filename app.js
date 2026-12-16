@@ -20,7 +20,7 @@ async function load(path) {
 
 function mountSearch(el, big = false) {
   el.className = "search" + (big ? " big" : "");
-  el.innerHTML = `<i class="ti ti-search s-ico" aria-hidden="true"></i><input type="search" placeholder="${big ? "회사명 또는 종목코드 (예: 종근당, 005930)" : "회사명·종목코드 검색"}" autocomplete="off" aria-label="기업 검색"><div class="results" role="listbox"></div>`;
+  el.innerHTML = `<i class="ti ti-search s-ico" aria-hidden="true"></i><input type="search" placeholder="${big ? "회사명 또는 종목코드 (예: 삼성전자)" : "회사명·종목코드 검색"}" autocomplete="off" aria-label="기업 검색"><div class="results" role="listbox"></div>`;
   const input = el.querySelector("input");
   const box = el.querySelector(".results");
   let items = [], sel = -1;
@@ -1889,6 +1889,8 @@ async function reportPage(code) {
 /* ---------------- 사례 분석 ---------------- */
 // 사이트 데이터로 찾은 발견을 기획 보고서 형식(질문 → 숫자 → 분석 → 가설 → 권고)으로 정리한 문서. 원문은 web/cases/*.md
 const CASES = [
+  ["posco-future-m", "포스코퓨처엠", "003670", "이차전지 소재가 매출의 54%인데, 줄어든 만큼 이익도 줄었다", "2025 매출 2.94조원(2023년 대비 -38%), 에너지소재 영업손실 369억원. 2026년 1~9월 영업이익 1,265억원(+49.6%)."],
+  ["daekyo", "대교", "019680", "적자 폭을 줄여 왔는데, 2026년 3분기에 다시 적자로 돌아섰다", "2025 영업손실 34.0억원(2022년 -500억원), 2026년 1~9월 -86.7억원으로 적자 전환. 매출총이익률 20.3% vs 비교 중간값 47.4%."],
   ["lotte-chemical", "롯데케미칼", "011170", "적자는 4년째인데, 줄여야 할 곳은 국내 기초화학인가 해외 법인인가", "2025 영업손실 9,431억원(-5.1%), 기초화학 -8,577억원. 해외 3개 법인 순손실 합계 약 1.5조원, 순차입금 7.5조원."],
   ["lb-semicon", "LB세미콘", "061970", "흑자 전환은 했는데, 2025년의 원가 적자와 순차입금은 그대로입니다", "2025 영업손실 398억원(매출총이익률 -0.8%), 2026년 1~9월 영업이익 231억원으로 전환. 순차입금은 EBITDA의 5.1배."],
   ["hanwha-aerospace", "한화에어로스페이스", "012450", "매출의 절반이 된 해양, 이익은 방산이 낸다", "해양 매출 14.6조원(이익률 7.7%) vs 방산 10.4조원(21.9%). 영업이익률 15.4% → 11.6%, 2026년 1~9월 매출 증가 +15.4%."],
