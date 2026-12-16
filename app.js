@@ -204,6 +204,8 @@ function methodPage() {
       <li>같은 업종 코드 안에 사업 모델이 다른 회사가 섞일 수 있습니다.</li>
       <li>기대 효과는 다른 조건이 같다고 가정한 단순 계산입니다.</li>
     </ul>
+    <h3><i class="ti ti-chart-dots" aria-hidden="true"></i>방문 통계</h3>
+    <p>방문 수와 많이 본 페이지를 알기 위해 Google 애널리틱스를 씁니다. 쿠키로 브라우저를 구분하며, 이름·연락처 같은 개인 정보는 모으지 않습니다. 브라우저에서 쿠키를 막으면 기록되지 않습니다.</p>
     <h3><i class="ti ti-mail" aria-hidden="true"></i>문의와 오류 제보</h3>
     <p>숫자가 공시 원문과 다르거나 설명이 틀린 곳을 발견하면 <a href="mailto:theramgy@gmail.com">theramgy@gmail.com</a>으로 알려 주세요. 회사명과 페이지 주소를 함께 적어 주시면 빨리 확인할 수 있습니다.</p>
   </article>`;
@@ -1939,6 +1941,9 @@ async function route() {
   // 검색·공유용 정적 페이지(c/<종목>/)로 들어오면 주소의 # 대신 경로로 회사를 연다
   const pm = location.pathname.match(/\/c\/(\d{6})\/?(?:index\.html)?$/);
   const h = (location.hash.replace(/^#/, "") || (pm ? `/c/${pm[1]}` : "") || "/").split("?")[0];
+  // 방문 통계(GA4): # 뒤 화면을 경로로 바꿔 한 번씩 기록한다 (페이지 제목이 바뀐 뒤에 보냄)
+  const base = location.pathname.replace(/c\/\d{6}\/?(?:index\.html)?$/, "").replace(/index\.html$/, "");
+  setTimeout(() => { if (window.gtag) gtag("event", "page_view", { page_location: location.origin + base + h.replace(/^\//, ""), page_title: document.title }); }, 300);
   // 상단 검색창은 첫 화면에서도 보인다 (첫 화면 본문에도 큰 검색창이 있다)
   const group = Object.keys(GROUPS).find((g) => GROUPS[g].some(([path]) => h === path));
   const navKey = h === "/" ? "home" : h.startsWith("/screen") || h.startsWith("/compare") ? "screen" : h.startsWith("/watch") ? "watch" : h.startsWith("/cases") || h === "/daily" ? "cases" : group || "";
