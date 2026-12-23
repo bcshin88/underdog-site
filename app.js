@@ -2010,7 +2010,7 @@ async function aboutSheet(lines) {
   const m = await load("data/meta.json").catch(() => ({}));
   return { name: "안내", cols: [{ h: "항목", w: 18 }, { h: "내용", w: 100 }], rows: [...lines, ["출처", m.source || "금융감독원 OpenDART"], ["기준", `${m.year}년 사업보고서${m.quarter ? `, 올해 누적은 ${m.quarter}까지` : ""}`],
     ["데이터 갱신일", m.generated || ""], ["금액", "연결재무제표 기준 (연결이 없는 회사는 별도). 외화로 공시하는 회사는 그해 평균 환율로 원화로 바꾼 값"], ["직원·급여", "사업보고서의 국내 본사 기준. 고용 변화와 퇴사율은 국민연금 가입자 기준"],
-    ["빈 칸", "공시에 없거나 계산할 수 없는 값"], ["주의", "공시를 자동으로 읽은 값이라 원문과 다를 수 있습니다. 투자 권유가 아닙니다."], ["주소", siteRoot()]] };
+    ["빈 칸", "공시에 없거나, 계산할 수 없거나, 믿기 어려워 뺀 값"], ["주의", "공시를 자동으로 읽은 값이라 원문과 다를 수 있습니다. 투자 권유가 아닙니다."], ["주소", siteRoot()]] };
 }
 async function screenSheets(list, state, preset) {
   const f = state.f, on = (v) => v !== "" && v != null && v !== false;
@@ -2026,7 +2026,7 @@ async function compareSheets(items) {
   return { file: `Underdog_비교_${items.map((x) => x.s.n).join("_")}.xlsx`, sheets: [
     { name: "비교", filter: true, cols: xCols(X_COLS), rows: items.map((x) => [...X_COLS.map((c) => c[3](x.s))]) },
     { name: "연도별 지표", filter: true, cols: [{ h: "회사", w: 20 }, { h: "지표", w: 20 }, { h: "단위", w: 8 }, ...years.map((y) => ({ h: `${y}년`, w: 14, f: "dec" }))], rows: ks.map(([n, l, u, s]) => [n, l, u, ...years.map((y) => s[y] ?? null)]) },
-    await aboutSheet([["비교한 회사", items.map((x) => `${x.s.n} (${x.c})`).join(", ")]])] };
+    await aboutSheet([["비교한 회사", items.map((x) => `${x.s.n} (${x.c})`).join(", ")], ...items.filter((x) => x.d.gap).map((x) => ["읽기 전에", `${x.s.n}, ${x.d.gap.title}: ${x.d.gap.text}`])])] };
 }
 /* 연도별 지표: 한 표 안에 억원·%·명이 섞이므로 단위 칸을 따로 두고, %는 숫자 그대로(12.3) 넣는다 */
 const K_UNIT = { revenue_growth: "%", operating_margin: "%", debt_ratio: "%", gross_margin: "%", sga_ratio: "%", roe: "%", employees: "명", avg_salary: "만원", revenue_per_employee: "만원" };
@@ -2040,8 +2040,9 @@ function kpiRows(d) {
 const kpiYears = (ds) => [...new Set(ds.flatMap((d) => (d.kpis || []).flatMap((k) => k.years || [])))].sort();
 async function companySheets(d) {
   const years = kpiYears([d]), fin = d.kind === "fin", c = d.consult || {}, sheets = [];
-  const sum = [...((d.warn || {}).items || []).map((x) => ["위험", `${x.title}: ${x.text}`]), ...(c.posture ? [["국면", c.posture], ["국면 근거", c.why], ["방향", c.move]] : []),
-    ...(d.findings || []).map((f) => ["눈에 띄는 숫자", `${f.head} — ${f.so || ""}`]), ...(c.ask ? [["먼저 물을 것", c.ask]] : [])];
+  const n = d.nps && d.nps.partial ? [["고용", `국민연금 자료가 직원 수의 ${d.nps.cover}%만 맞아 고용 변화와 퇴사율은 비웠습니다`]] : [];
+  const sum = [...(d.gap ? [["읽기 전에", `${d.gap.title}: ${d.gap.text}`]] : []), ...((d.warn || {}).items || []).map((x) => ["위험", `${x.title}: ${x.text}`]), ...(c.posture ? [["국면", c.posture], ["국면 근거", c.why], ["방향", c.move]] : []),
+    ...(d.findings || []).map((f) => ["눈에 띄는 숫자", `${f.head} — ${f.so || ""}`]), ...(c.ask ? [["먼저 물을 것", c.ask]] : []), ...n];
   if (sum.length) sheets.push({ name: "요약", cols: [{ h: "항목", w: 16 }, { h: "내용", w: 110 }], rows: sum });
   sheets.push({ name: "연도별 지표", cols: [{ h: "지표", w: 22 }, { h: "단위", w: 8 }, ...years.map((y) => ({ h: `${y}년`, w: 14, f: "dec" }))], rows: kpiRows(d).map(([l, u, s]) => [l, u, ...years.map((y) => s[y] ?? null)]) });
   if (fin) {
@@ -2058,7 +2059,7 @@ async function companySheets(d) {
     const sw = [...(d.strengths || []).map((s) => ["강점", s]), ...(d.weaknesses || []).map((s) => ["약점", s])];
     if (sw.length) sheets.push({ name: "강점과 약점", cols: [{ h: "구분", w: 8 }, { h: "지표", w: 20 }, { h: "이 회사", w: 12 }, { h: "비교 기업 중간값", w: 17 }, { h: "순위", w: 8, f: "int" }, { h: "비교한 회사 수", w: 15, f: "int" }, { h: "뜻", w: 60 }], rows: sw.map(([k, s]) => [k, s.label, s.value, s.median, s.rank, s.total, s.plain]) });
     const seg = (d.biz || {}).segments || [];
-    if (seg.length) sheets.push({ name: "사업 구성", cols: [{ h: "부문·품목", w: 30 }, ...(d.biz.periods || []).slice(0, 3).map((p) => ({ h: `${p.replace(/금\s*액\s*/, "").trim()} (억원)`, w: 18, f: "dec" })), { h: "비중", w: 10, f: "pct" }, { h: "전년 대비", w: 11, f: "pct" }], rows: seg.map((s) => [s.name, ...(d.biz.periods || []).slice(0, 3).map((_, i) => eok(s.values[i])), s.share, s.growth]) });
+    if (seg.length) sheets.push({ name: "사업 구성", ...(d.biz.gross ? { note: d.biz.gross === "sum" ? "부문 간 내부거래가 커서 부문 매출을 모두 더한 금액을 100%로 보고 비중을 계산했습니다." : "부문 간 내부거래를 빼기 전 금액이라 비중을 더하면 100%를 넘습니다." } : {}), cols: [{ h: "부문·품목", w: 30 }, ...(d.biz.periods || []).slice(0, 3).map((p) => ({ h: `${p.replace(/금\s*액\s*/, "").trim()} (억원)`, w: 18, f: "dec" })), { h: "비중", w: 10, f: "pct" }, { h: "전년 대비", w: 11, f: "pct" }], rows: seg.map((s) => [s.name, ...(d.biz.periods || []).slice(0, 3).map((_, i) => eok(s.values[i])), s.share, s.growth]) });
   }
   if (((d.plan || {}).themes || []).length) sheets.push({ name: "3년 과제 (참고)", cols: [{ h: "순서", w: 7, f: "int" }, { h: "과제", w: 40 }, { h: "근거", w: 60 }, { h: "할 일", w: 60 }, { h: "성과 지표", w: 44 }, { h: "시점", w: 12 }, { h: "담당 (예시)", w: 18 }],
     rows: d.plan.themes.flatMap((t, i) => t.actions.map((a, j) => [i + 1, j ? "" : t.title, j ? "" : t.why, a.act, a.kpi, a.when, t.owner])) });
