@@ -2040,7 +2040,7 @@ function kpiRows(d) {
 const kpiYears = (ds) => [...new Set(ds.flatMap((d) => (d.kpis || []).flatMap((k) => k.years || [])))].sort();
 async function companySheets(d) {
   const years = kpiYears([d]), fin = d.kind === "fin", c = d.consult || {}, sheets = [];
-  const n = d.nps && d.nps.partial ? [["고용", `국민연금 자료가 직원 수의 ${d.nps.cover}%만 맞아 고용 변화와 퇴사율은 비웠습니다`]] : [];
+  const n = d.nps && d.nps.partial ? [["고용", `국민연금 가입자가 사업보고서 직원 수의 ${d.nps.cover}%라서 회사 전체로 볼 수 없어 고용 변화와 퇴사율은 비웠습니다`]] : [];
   const sum = [...(d.gap ? [["읽기 전에", `${d.gap.title}: ${d.gap.text}`]] : []), ...((d.warn || {}).items || []).map((x) => ["위험", `${x.title}: ${x.text}`]), ...(c.posture ? [["국면", c.posture], ["국면 근거", c.why], ["방향", c.move]] : []),
     ...(d.findings || []).map((f) => ["눈에 띄는 숫자", `${f.head} — ${f.so || ""}`]), ...(c.ask ? [["먼저 물을 것", c.ask]] : []), ...n];
   if (sum.length) sheets.push({ name: "요약", cols: [{ h: "항목", w: 16 }, { h: "내용", w: 110 }], rows: sum });
