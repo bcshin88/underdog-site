@@ -1391,13 +1391,13 @@ function profileCard(d) {
     host && ["ti-world-www", "홈페이지", `<a href="${esc(p.homepage)}" target="_blank" rel="noopener">${esc(host)}</a>`],
   ].filter(Boolean);
   const biz = p.business
-    ? `<p class="pf-biz">${esc(p.business)}</p><p class="pf-src">출처: ${d.year} 사업보고서 'II. 사업의 내용 – 1. 사업의 개요' 앞부분</p>`
+    ? `<p class="pf-biz">${esc(p.business)}</p><p class="pf-src">출처: ${d.year} 사업보고서 'II. 사업의 내용 – 1. 사업의 개요'에서 옮김</p>`
     : (() => {
         const k = (key) => (d.kpis.find((x) => x.key === key) || {}).value;
         const rev = k("revenue"), emp = k("employees");
         const size = [rev && rev !== "–" ? `매출 ${rev}` : "", emp && emp !== "–" ? `직원 ${emp}` : ""].filter(Boolean).join(", ");
         return `<p class="pf-biz">${esc(d.industry)} 업종의 ${d.market} 상장사로${size ? `, ${d.year}년 ${size} 규모입니다` : "입니다"}.</p>
-          <p class="pf-src">사업의 개요(사업보고서 원문 요약)는 원문 수집이 끝나면 여기에 표시됩니다.</p>`;
+          <p class="pf-src">사업보고서의 '사업의 개요'에서 소개 문장을 찾지 못해 업종과 규모만 적었습니다.</p>`;
       })();
   return `<div class="pf">
     <div class="pf-main"><div class="pf-h"><i class="ti ti-building" aria-hidden="true"></i>회사 개요${p.name_eng ? ` <span class="muted">${esc(p.name_eng)}</span>` : ""}</div>${biz}</div>
@@ -1645,7 +1645,7 @@ function bizSection(b, m) {
     ${b.segments.map((s) => `<tr><td>${esc(s.name)}</td>${s.values.slice(0, 3).reverse().map((v) => `<td class="num">${fmtWon(v)}</td>`).join("")}<td class="num">${fmtPct(s.share)}</td><td class="num">${g(s.growth)}</td></tr>`).join("")}
     </tbody></table></div>` : "";
   const prods = b.products.length ? `<div class="sub">주요 제품 (매출 상위)</div><div class="chips2">${b.products.map((p) => `<span class="pchip"><b>${esc(p.name)}</b>${p.share == null ? "" : ` ${fmtPct(p.share)}`}${p.growth != null ? ` · ${g(p.growth)}` : ""}</span>`).join("")}</div>` : "";
-  const util = b.utilization.length ? `<div class="sub">가동률</div><div class="chips2">${b.utilization.map((u) => `<span class="pchip ${u.rate >= 0.95 ? "hot" : u.rate < 0.7 ? "cold" : ""}"><b>${esc(u.name.split(" · ").slice(0, 2).join(" · "))}</b> ${fmtPct(u.rate)}${u.rate >= 0.95 ? " · 병목" : u.rate < 0.7 ? " · 여유" : ""}</span>`).join("")}</div>` : "";
+  const util = b.utilization.length ? `<div class="sub">가동률</div><div class="chips2">${b.utilization.map((u) => `<span class="pchip ${u.rate >= 0.95 ? "hot" : u.rate < 0.7 ? "cold" : ""}"><b>${esc(u.name.split(" · ").slice(0, 2).join(" · "))}</b> ${fmtPct(u.rate)}${u.rate >= 0.95 ? " · 병목" : u.rate < 0.7 ? " · 여유" : ""}</span>`).join("")}</div>${b.utilization.some((u) => u.rate > 1) ? `<p class="muted small" style="margin:6px 0 0">100%가 넘는 값은 오류가 아닙니다. 회사가 정한 생산능력(예: 하루 8시간, 1교대)보다 더 많이 돌렸다는 뜻이라 회사끼리 바로 비교하기는 어렵습니다.</p>` : ""}` : "";
   const reg = b.regions.length ? `<div class="sub">지역별 매출</div><div class="chips2">${b.regions.map((r) => `<span class="pchip"><b>${esc(r.name)}</b> ${fmtPct(r.share)}${r.growth != null ? ` · ${g(r.growth)}` : ""}</span>`).join("")}</div>` : "";
   return `<div class="section">
     <h2 class="h2i" data-tab="사업 구성"><i class="ti ti-chart-pie" aria-hidden="true"></i>사업 구성</h2>
@@ -1794,6 +1794,7 @@ function finCompany(d, code) {
     </div>
     <div class="card fin-note"><i class="ti ti-building-bank" aria-hidden="true"></i><div><b>금융사 · ${esc(d.fin_kind)}</b>
       <p>${esc(d.kind_note)} 금융사는 예금·보험금처럼 고객 돈이 부채로 잡혀 부채비율로 판단하지 않고, 같은 업권 ${d.peer_n}곳과 수익성·비용·건전성을 비교합니다.</p></div></div>
+    ${d.profile && d.profile.business ? `<div class="section"><h2 class="h2i"><i class="ti ti-building" aria-hidden="true"></i>회사 소개</h2><p class="pf-biz">${esc(d.profile.business)}</p><p class="pf-src">출처: ${d.year} 사업보고서 'II. 사업의 내용 – 1. 사업의 개요'에서 옮김</p></div>` : ""}
     ${findingsBox(d.findings)}
     <h2 class="h2i"><i class="ti ti-chart-dots" aria-hidden="true"></i>핵심 지표 <span class="h-note">${d.year} 사업보고서 · 연도별 추이</span></h2>
     <div class="kpis k8">${(d.kpis || []).map(kpiCard).join("")}</div>
@@ -2079,6 +2080,9 @@ async function reportPage(code) {
 /* ---------------- 사례 분석 ---------------- */
 // 사이트 데이터로 찾은 발견을 기획 보고서 형식(질문 → 숫자 → 분석 → 가설 → 권고)으로 정리한 문서. 원문은 web/cases/*.md
 const CASES = [
+  ["daewoo-ec", "대우건설", "047040", "수주잔고는 6.3년치인데, 2025년 영업손실 8,154억원은 어디서 왔나", "2025 영업손실 8,154억원(영업이익률 -10.1%), 토목 -5,919억원. 부채비율 284.5%, 수주잔고 50.6조원. 2026년 1~9월 영업이익 6,711억원."],
+  ["chabiotech", "차바이오텍", "085660", "매출은 4년 만에 1.7배가 됐는데, 영업손실과 부채비율 215%는 어디서 오나", "2025 매출 1.27조원(+21.4%), 영업손실 488억원, 부채비율 214.8%(21곳 중 21위). 2026년 1~9월 매출 -2.2%, 영업손실 831억원."],
+  ["sk-hynix", "SK하이닉스", "000660", "영업이익이 삼성전자 전체를 넘었는데, 재고 136일은 왜 21곳 중 21위일까", "2025 매출 97.1조원(+46.8%), 영업이익률 48.6%(비교 중간값 3.5%). 2026년 1~9월 영업이익률 76.7%. 재고 보유일수 136일(21곳 중 21위)."],
   ["korea-zinc", "고려아연", "010130", "금·은이 매출을 키웠는데, 영업현금은 왜 -6,282억원일까", "2025 매출 +37.6%(16.6조원), 영업이익률 7.4%. 은·금이 별도 매출 증가분의 94%, 영업현금흐름 -6,282억원, 재고 154일(21곳 중 21위)."],
   ["posco-future-m", "포스코퓨처엠", "003670", "이차전지 소재가 매출의 54%인데, 줄어든 만큼 이익도 줄었다", "2025 매출 2.94조원(2023년 대비 -38%), 에너지소재 영업손실 369억원. 2026년 1~9월 영업이익 1,265억원(+49.6%)."],
   ["daekyo", "대교", "019680", "적자 폭을 줄여 왔는데, 2026년 3분기에 다시 적자로 돌아섰다", "2025 영업손실 34.0억원(2022년 -500억원), 2026년 1~9월 -86.7억원으로 적자 전환. 매출총이익률 20.3% vs 비교 중간값 47.4%."],
