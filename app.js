@@ -1352,10 +1352,8 @@ function consultTop(c) {
   if (!c) return "";
   return `<div class="cs">
     <div class="cs-pos"><span class="cs-tag">전략 방향</span><b>${esc(c.posture)}</b><p>${esc(c.why)}</p><p class="cs-move"><i class="ti ti-arrow-right" aria-hidden="true"></i>${esc(c.move)}</p></div>
-    ${c.value.length ? `<div class="cs-val"><span class="cs-tag">걸린 금액</span>${c.value.map((v) => `<div><b>${v.amount}</b><span>${esc(v.kind)} · ${esc(v.text)}</span></div>`).join("")}</div>` : ""}
+    ${c.value.length ? `<div class="cs-val"><span class="cs-tag">과제에 걸린 금액</span>${c.value.map((v) => `<div><b>${v.amount}</b><span>${esc(v.kind)} · ${esc(v.text)}</span></div>`).join("")}</div>` : ""}
   </div>
-  ${c.plays.length ? `<div class="sub">성장 전략 (공격)</div><div class="plays">${c.plays.map((g) => `<div class="play"><b>${esc(g.title)}</b><p>${esc(g.why)}</p>
-    <dl><dt>방법</dt><dd>${esc(g.how)}</dd><dt>성과 지표</dt><dd>${esc(g.kpi)}</dd><dt>재원</dt><dd>${esc(g.funding)}</dd></dl></div>`).join("")}</div>` : ""}
 `;
 }
 
@@ -1548,11 +1546,11 @@ const topPct = (t) => t == null ? "–" : t > 50 ? `하위 ${Math.max(1, 100 - t
 function glanceCard(d) {
   const c = d.consult || {}, f = (d.findings || [])[0];
   if (!c.posture && !f) return "";
-  const ask = f ? (f.so.includes(" — ") ? f.so.split(" — ").slice(1).join(" — ") : f.so) : (c.questions || [])[0];
+  const ask = c.ask || (c.questions || [])[0];
   const row = (k, v) => v ? `<div class="gl-r"><span class="gl-k">${k}</span><div>${v}</div></div>` : "";
   return `<div class="card glance" aria-label="한눈에">
     ${row("국면", c.posture ? `<b>${esc(c.posture)}</b>${c.move ? ` — ${esc(c.move)}` : ""}` : "")}
-    ${row("눈에 띄는 숫자", f ? `<b>${esc(f.head)}</b>` : "")}
+    ${row("눈에 띄는 숫자", f ? `<b>${esc(f.head)}</b> — ${esc((f.so || "").split(" — ")[0])}` : "")}
     ${row("먼저 물을 것", ask ? esc(ask) : "")}
   </div>`;
 }
@@ -1568,21 +1566,23 @@ function planSection(p) {
   const roles = p.segment_level && p.segments.length ? `<div class="chips2" style="margin-bottom:14px">${p.segments.map((l) => `<span class="pchip"><span class="role r-${(l.role || "").replace(/\s/g, "")}">${l.role}</span> <b>${esc(l.name)}</b> ${fmtPct(l.share)}${l.growth != null ? ` · ${fmtPct(l.growth, 1, true)}` : ""}</span>`).join("")}</div>` : "";
   // 같은 점수는 같은 순위
   // 우선순위 점수 높은 순으로 보여 주고 번호를 다시 매긴다 (같은 점수는 원래 순서)
-  const ordered = p.themes.map((t) => { const d = prioDefaults(t); return { t, s: d.eff * 2 + d.urg - d.diff }; })
+  // ranked: 이미 중요한 순서로 정해진 계획 (refine.py) → 순서를 바꾸지 않는다. 리포트·오늘의 리포트와 같은 1순위가 보여야 한다
+  const ordered = p.themes.map((t) => { const d = prioDefaults(t); return { t, s: p.ranked ? 0 : d.eff * 2 + d.urg - d.diff }; })
     .map((x, k) => ({ ...x, k })).sort((a, b) => b.s - a.s || a.k - b.k);
   const sorted = ordered.map((x) => x.t), sc = ordered.map((x) => x.s);
   const rk = (i) => 1 + sc.filter((v) => v > sc[i]).length;
-  const tag = (i) => sorted.length < 2 ? "" : `<span class="prio-tag${rk(i) === 1 ? " on" : ""}" title="효과×2 + 시급성 − 난이도 = ${sc[i]}점">우선 ${rk(i)}순위</span>`;
+  const goal = (t) => t.goal && t.title.includes("→") ? `<p class="muted small">목표 기준: ${esc(t.goal.basis)}</p>` : t.goal ? `<p class="goal"><span>${esc(t.goal.label)}</span> ${esc(t.goal.now)} <i class="ti ti-arrow-right" aria-label="목표"></i> <b>${esc(t.goal.target)}</b> <span class="muted small">기준: ${esc(t.goal.basis)}</span></p>` : "";
+  const tag = (i) => p.ranked || sorted.length < 2 ? "" : `<span class="prio-tag${rk(i) === 1 ? " on" : ""}" title="효과×2 + 시급성 − 난이도 = ${sc[i]}점">우선 ${rk(i)}순위</span>`;
   const tlMap = {};
   sorted.forEach((t, i) => t.actions.forEach((x, j) => { (tlMap[x.when] = tlMap[x.when] || []).push(`${i + 1}-${j + 1}. ${x.act}`); }));
   const whenOrder = [...Object.keys(p.timeline || {}), ...Object.keys(tlMap)].filter((w, k, arr) => arr.indexOf(w) === k);
   const themes = sorted.map((t, i) => `<div class="theme">
-      <div class="theme-h"><span class="theme-n">${i + 1}</span><div><b>${esc(t.title)}</b>${tag(i)}<p>${esc(t.why)}</p></div><span class="muted small theme-o">${esc(t.owner)}</span></div>
+      <div class="theme-h"><span class="theme-n">${i + 1}</span><div><b>${esc(t.title)}</b>${tag(i)}<p>${esc(t.why)}</p>${goal(t)}</div><span class="muted small theme-o">${esc(t.owner)}</span></div>
       <table class="t theme-t"><tbody>${t.actions.map((x, j) => `<tr><td class="muted" style="width:40px">${i + 1}-${j + 1}</td><td>${esc(x.act)}</td><td class="muted small">${esc(x.kpi)}</td><td class="num" style="white-space:nowrap">${x.when}</td></tr>`).join("")}</tbody></table>
     </div>`).join("");
   const tl = whenOrder.filter((w) => (tlMap[w] || []).length).map((w) => `<li><b>${w}</b><span>${tlMap[w].map(esc).join(" / ")}</span></li>`).join("");
   return `<div class="section plan">
-    <h2 class="h2i"><i class="ti ti-map-2" aria-hidden="true"></i>3년 전략 과제 <span class="h-note">${esc(p.kind)}형 · 공시 데이터 근거</span></h2>
+    <h2 class="h2i"><i class="ti ti-map-2" aria-hidden="true"></i>앞으로 3년, 과제 ${p.themes.length}가지 <span class="h-note">중요한 순서</span></h2>
     ${themes}
     ${tl ? `<details class="assume"><summary>시점별로 보기</summary><ol class="p100" style="margin-top:8px">${tl}</ol></details>` : ""}
     <p class="muted small" style="margin-top:8px">매출 숫자는 예측하지 않습니다 (3년 매출 예측 오차 중간값 28%, <a href="#/validation">검증</a>).</p>

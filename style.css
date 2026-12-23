@@ -691,6 +691,7 @@ details.sim[open] .sim-open { font-size: 0; } details.sim[open] .sim-open .ti { 
 
 /* 한눈에 (기업 페이지 맨 위 3줄) */
 .glance{display:grid;gap:10px;margin:4px 0 18px;padding:16px 18px;border-left:4px solid var(--accent)}
+.goal{margin-top:6px!important;font-size:14px!important;color:var(--ink)!important}.goal b{color:var(--accent);font-size:15px}
 .gl-r{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:baseline;line-height:1.55}
 .gl-k{font-size:13px;color:var(--ink-3);font-weight:600}
 @media (max-width:560px){.gl-r{grid-template-columns:1fr;gap:2px}}
