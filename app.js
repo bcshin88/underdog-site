@@ -67,15 +67,15 @@ function dogRows(dogs) {
 const DOG_HEAD = `<thead><tr><th>기업</th><th class="hide-m">업종</th><th class="num">매출</th><th class="num">영업이익률 변화</th><th class="num hide-m">업종 내 위치</th></tr></thead>`;
 
 async function home() {
-  document.title = "Underdog · 공개 데이터로 쓰는 3년 실행 계획";
+  document.title = "Underdog · 상장사 하나를 10분 안에 파악하기";
   // 데이터를 기다리지 않고 틀부터 그린다. 숫자가 들어가는 칸은 받는 대로 채운다
   app.innerHTML = `
     <section class="hero2">
       <div>
         <span class="eyebrow" id="hero-eyebrow"><i class="ti ti-sparkles" aria-hidden="true"></i>사업보고서 · 상장사 분석</span>
-        <h1>공개 데이터로 쓰는<br>3년 실행 계획</h1>
+        <h1>상장사 하나를<br>10분 안에 파악하기</h1>
         <p class="uses"><b>이럴 때 쓰세요</b><span>처음 보는 회사를 빠르게 파악할 때</span><span>협력사·거래처를 검토할 때</span><span>경쟁사 흐름을 볼 때</span></p>
-        <p class="lead">회사 이름만 넣으면 사업보고서·국민연금 고용·수출 통계에서 찾은<br class="br-d"> <b>핵심 발견 3가지</b>와 <b>3년 실행 과제</b>(무엇을, 언제, 누가, 어떤 KPI로)를 보여 드립니다.</p>
+        <p class="lead">회사 이름만 넣으면 사업보고서·국민연금 고용·수출 통계에서 찾은<br class="br-d"> <b>위험 신호, 눈에 띄는 숫자, 비슷한 회사와의 차이</b>를 먼저 보여 드립니다.<br class="br-d"> 3년 실행 과제는 참고용으로 덧붙입니다.</p>
         <div id="hero-search"></div>
         <div class="chips"><span class="chips-label">많이 찾는 기업</span>
           ${POPULAR.map(([c, n]) => `<a class="chip" href="#/c/${c}">${n}</a>`).join("")}
@@ -223,16 +223,17 @@ async function validationPage() {
   const m = v.bt_meta || {};
   const prim = (v.signals || []).filter((r) => r.outcome === "위험사건").sort((a, b) => b.lift - a.lift);
   const valid = prim.filter((r) => r.verdict === "유효");
+  const yrs = String(m.origins || "").split(",").filter(Boolean);
   app.innerHTML = `<article class="method" style="max-width:900px">
     <h1 class="h2i"><i class="ti ti-shield-check" aria-hidden="true"></i>검증</h1>
     <p>이 사이트의 숫자와 경고 신호를 얼마나 믿을 수 있는지 공개합니다. 두 가지를 확인했습니다. 숫자가 맞는가, 그리고 신호가 실제로 맞았는가.</p>
 
     ${v.plan_bt ? `<h3><i class="ti ti-map-2" aria-hidden="true"></i>왜 매출을 예측하지 않나</h3>
-    <p>${v.plan_bt.origins[0]}~${v.plan_bt.origins[v.plan_bt.origins.length - 1]}년 시점의 데이터만으로 회사 전체 매출의 3년 계획을 세워, 3년 뒤 실제 매출과 비교했습니다 (${v.plan_bt.n.toLocaleString()}건). </p>
+    <p>${v.plan_bt.origins[0]}~${v.plan_bt.origins[v.plan_bt.origins.length - 1]}년 시점의 데이터만으로 3년 뒤 매출을 계산해 실제 매출과 비교했습니다 (${v.plan_bt.n.toLocaleString()}건). 해마다 기준이 섞이지 않게 모두 본사(별도) 매출끼리 비교했습니다.</p>
     <table class="t"><thead><tr><th>방법</th><th class="num">오차율 중간값</th><th class="num">오차 20% 이내</th><th class="num">증감 방향 적중</th></tr></thead><tbody>
       ${v.plan_bt.methods.map((r) => `<tr${r.key === v.plan_bt.best ? ' class="me"' : ""}><td>${r.label}${r.key === v.plan_bt.best ? " (가장 정확)" : ""}</td><td class="num">${pct(r.mape_median)}</td><td class="num">${pct(r.within_20)}</td><td class="num">${pct(r.direction)}</td></tr>`).join("")}
     </tbody></table>
-    <p class="muted small">회사의 최근 성장률을 섞을수록 오히려 오차가 커졌고, 가장 나은 방법도 오차 중간값이 약 28%였습니다. 그래서 이 사이트의 3년 계획은 매출 숫자를 예측하지 않고, 데이터가 가리키는 실행 과제 중심으로 씁니다.</p>` : ""}
+    <p class="muted small">회사의 최근 성장률을 섞을수록 오히려 오차가 커졌고, 가장 나은 방법도 오차 중간값이 ${pct((v.plan_bt.methods.find((r) => r.key === v.plan_bt.best) || {}).mape_median)}였습니다. 그래서 이 사이트의 3년 계획은 매출 숫자를 예측하지 않고, 데이터가 가리키는 실행 과제 중심으로 씁니다.</p>` : ""}
 
     ${v.plausibility && v.plausibility.rules.length ? `<h3><i class="ti ti-shield-search" aria-hidden="true"></i>공시 원본의 입력 오류 거르기 (${v.plausibility.year}년)</h3>
     <p>공시 원본에도 단위 착오 같은 입력 오류가 있습니다. 전년 대비 약 1,000배 차이는 단위를 보정하고, 상식 범위 밖 값은 비교·순위에서 빼고, 사실일 수 있는 급변은 '확인 필요'로 표시합니다.</p>
@@ -253,7 +254,7 @@ async function validationPage() {
     </ul>
 
     <h3><i class="ti ti-history" aria-hidden="true"></i>2. 신호가 맞았는가</h3>
-    <p>${m.origins ? m.origins.replace(",", "년·") + "년" : "과거"} 시점으로 돌아가, 그때 공개된 데이터만으로 신호를 계산한 뒤 이후 2년 동안 실제로 <b>영업적자 전환 또는 상장폐지</b>가 일어났는지 확인했습니다. 상장폐지된 회사도 포함해 살아남은 회사만 보는 착시(생존편향)를 막았습니다.</p>
+    <p>${yrs.length ? `${yrs[0]}~${yrs[yrs.length - 1]}년의 ${yrs.length}개` : "과거"} 시점으로 돌아가, 그때 공개된 데이터만으로 신호를 계산한 뒤 이후 2년 동안 실제로 <b>영업적자 전환 또는 상장폐지</b>가 일어났는지 확인했습니다. 상장폐지된 회사도 포함해 살아남은 회사만 보는 착시(생존편향)를 막았습니다.</p>
     <div class="statbar" style="margin:12px 0">
       <div><b>${(m.n_obs || 0).toLocaleString()}건</b><span>검증 표본 (회사×시점)</span></div>
       <div><b>${(m.n_delisted || 0).toLocaleString()}건</b><span>그중 상장폐지 기업</span></div>
@@ -263,7 +264,7 @@ async function validationPage() {
     <table class="t"><thead><tr><th>신호</th><th class="num">신호 뜬 회사</th><th class="num">위험 사건 발생</th><th class="num">나머지</th><th class="num">배수</th><th>판정</th></tr></thead><tbody>
       ${prim.map((r) => `<tr><td>${esc(r.signal)}</td><td class="num">${r.n_signal.toLocaleString()}</td><td class="num"><b>${pct(r.rate_signal, 0)}</b></td><td class="num">${pct(r.rate_other, 0)}</td><td class="num"><b>${r.lift.toFixed(2)}배</b></td><td><span class="badge ${r.verdict === "유효" ? "strong" : "weak"}">${r.verdict}</span></td></tr>`).join("")}
     </tbody></table>
-    <p class="muted small">판정 기준: 배수 1.2 이상, 신호 표본 30건 이상, 두 시점 모두에서 배수 1.0 이상. 효과가 확인된 신호만 '근거 탄탄' 판정에 쓰고, 체크리스트에 과거 적중률을 함께 보여 줍니다.</p>
+    <p class="muted small">판정 기준: 배수 1.2 이상, 신호 표본 30건 이상, 계산할 수 있는 모든 시점에서 배수 1.0 이상(인력 신호는 자료가 있는 2021년부터). 효과가 확인된 신호만 '근거 탄탄' 판정에 쓰고, 체크리스트에 과거 적중률을 함께 보여 줍니다.</p>
 
     ${v.ml ? `<h3><i class="ti ti-chart-arrows" aria-hidden="true"></i>3. 위험 예측 모델</h3>
     <p>신호 10개와 재무 특성 12개로 '2년 안에 영업적자 전환 또는 상장폐지'를 예측했습니다. <b>${v.ml.train_origins.join("·")}년 시점으로 학습하고 ${v.ml.test_origin}년 시점으로 시험</b>해 미래 정보가 섞이지 않게 했습니다 (시험 표본 ${v.ml.n_test.toLocaleString()}곳, 실제 발생률 ${pct(v.ml.test_base_rate, 0)}).</p>
@@ -282,7 +283,8 @@ async function validationPage() {
     </ul>
     <h3><i class="ti ti-info-circle" aria-hidden="true"></i>한계</h3>
     <ul>
-      <li>검증 시점이 두 번(${m.origins || "-"})뿐이라 경기 국면이 다른 시기에도 같은 결과가 나올지는 더 확인이 필요합니다.</li>
+      <li>검증 시점은 ${yrs.length}개지만 뒤 2년을 겹쳐 보므로 서로 완전히 독립된 시험은 아닙니다. 경기 국면이 다른 시기에도 같은 결과가 나올지는 더 확인이 필요합니다.</li>
+      <li>2020년까지는 별도, 2021년부터는 연결 재무제표가 주로 쓰여 그 사이 2년 변화에는 기준 차이가 섞일 수 있습니다. 기준을 맞춘 회사만 다시 계산해도 효과가 큰 두 신호(이자 부담, 잉여현금 적자)의 판정은 같았습니다.</li>
       <li>신호는 2년 변화 기준으로 검증했습니다. 체크리스트의 3년 기준과 기간이 조금 다릅니다.</li>
       <li>해외법인 신호는 아직 검증하지 않았습니다.</li>
     </ul>
@@ -364,6 +366,11 @@ const COLS = [
 const EXTRA_COL = { cv: ["cv", "현금 전환", (r) => r.cv == null ? "–" : r.cv.toFixed(2) + "배"],
   lr: ["lr", "상실률", (r) => fmtPct(r.lr)], qg: ["qg", "분기 누적 매출↑", (r) => fmtPct(r.qg)], rk: ["rk", "위험 순위", (r) => r.rk == null ? "–" : `상위 ${Math.max(1, Math.round(100 - r.rk))}%`], ovl: ["ovl", "해외 적자", (r) => r.ovl == null ? "–" : r.ovl + "%"] };
 
+/* 감사의견 거르기. au 가 없으면 '적정'이 아니라 '정보 없음'이다. ws: 비적정·계속기업 불확실성·회생·부도 가운데 하나라도 있음 (audit.py warning) */
+const AUDIT_F = { ok: ["적정", (r) => r.au === "적정"], clean: ["적정 · 존속 위험 없음", (r) => r.au === "적정" && !r.ws], bad: ["적정 아님 (한정·부적정·의견거절)", (r) => !!r.au && r.au !== "적정"],
+  risk: ["존속 위험 있음 (회생·부도 등 포함)", (r) => !!r.ws], na: ["정보 없음", (r) => !r.au] };
+const riskTag = (r) => r.ws ? ` <span class="rk-tag" title="감사의견 비적정, 계속기업 불확실성, 회생·부도 가운데 하나 이상">존속 위험</span>` : "";
+
 async function screenPage() {
   const rows = await load("data/screener.json");
   const q = hashQuery();
@@ -372,7 +379,7 @@ async function screenPage() {
   const state = {
     sort: q.s || (preset ? preset.sort : "rev"), desc: q.d ? q.d === "1" : (preset ? preset.desc : true),
     f: { ind: q.ind || "", mkt: q.mkt || "", rev: +q.rev || 0, om: q.om !== undefined ? +q.om : null, dr: q.dr ? +q.dr : null,
-         sal: +q.sal || 0, emp: +q.emp || 0, ng: q.ng !== undefined ? +q.ng : null, ov: +q.ov || 0, ...(preset && !q.custom ? preset.f : {}) },
+         sal: +q.sal || 0, emp: +q.emp || 0, au: AUDIT_F[q.au] ? q.au : "", ng: q.ng !== undefined ? +q.ng : null, ov: +q.ov || 0, ...(preset && !q.custom ? preset.f : {}) },
   };
   const inds = [...new Set(rows.map((r) => r.i))].sort();
   const extra = EXTRA_COL[state.sort];
@@ -390,6 +397,7 @@ async function screenPage() {
     if (f.ng != null && !(r.ng >= f.ng / 100)) return false;
     if (f.ov && !(r.ov >= f.ov)) return false;
     if (f.ql && !r.ql) return false;
+    if (f.au && !AUDIT_F[f.au][1](r)) return false;
     return true;
   };
   // 정렬 기준 지표에 '확인 필요'·'제외' 표시가 붙은 회사는 랭킹에서 뺀다 (공시 입력 오류가 1위에 오르지 않게)
@@ -412,15 +420,16 @@ async function screenPage() {
       <label>평균 급여 (만 원 이상)<input name="sal" type="number" min="0" value="${state.f.sal || ""}" placeholder="7000"></label>
       <label>직원 (명 이상)<input name="emp" type="number" min="0" value="${state.f.emp || ""}" placeholder="100"></label>
       <label>1년 고용 변화 (% 이상)<input name="ng" type="number" value="${state.f.ng ?? ""}" placeholder="0"></label>
+      <label>감사의견<select name="au"><option value="">전체</option>${Object.entries(AUDIT_F).map(([k, [l]]) => `<option value="${k}"${k === state.f.au ? " selected" : ""}>${l}</option>`).join("")}</select></label>
       <div class="filter-actions"><button class="btn primary" type="submit"><i class="ti ti-search" aria-hidden="true"></i>적용</button><a class="btn" href="#/screen">초기화</a></div>
     </form>
-    <p class="muted small" style="margin:14px 0 6px">${list.length.toLocaleString()}곳 · 상위 100곳 표시 · 금액은 연결 기준 (연결이 없는 회사는 별도)${nFlagged ? ` · 이 지표에 '확인 필요' 표시가 붙은 ${nFlagged}곳은 랭킹에서 뺐습니다` : ""}</p>
+    <div class="tools"><p class="muted small">${list.length.toLocaleString()}곳 · 상위 100곳 표시 · 금액은 연결 기준 (연결이 없는 회사는 별도)${nFlagged ? ` · 이 지표에 '확인 필요' 표시가 붙은 ${nFlagged}곳은 랭킹에서 뺐습니다` : ""}</p>${xlsBtn(`엑셀 내려받기 (${list.length.toLocaleString()}곳)`)}</div>
     <div class="tscroll"><table class="t">
       <thead><tr><th style="width:44px">#</th><th>기업</th>${cols.map(([k, label]) =>
         `<th class="num sortable" data-k="${k}">${label}${state.sort === k ? (state.desc ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
       <tbody>${list.slice(0, 100).map((r, i) => `<tr>
         <td class="muted">${i + 1}</td>
-        <td>${starBtn(r.c)}<a href="#/c/${r.c}">${esc(r.n)}</a>${r.ud ? ` <span class="ud-tag" title="Underdog 기업">UD</span>` : ""}<div class="muted small">${esc(r.i)}</div></td>
+        <td class="nm">${starBtn(r.c)}<a href="#/c/${r.c}">${esc(r.n)}</a>${r.ud ? ` <span class="ud-tag" title="Underdog 기업">UD</span>` : ""}${riskTag(r)}<div class="muted small">${esc(r.i)}</div></td>
         ${cols.map(([k, , f]) => `<td class="num">${f(r)}${r.fl && r.fl[k] ? ` <i class="ti ${r.fl[k] === "fixed" ? "ti-adjustments" : "ti-alert-triangle"} dqi" title="${DQ_LABEL[r.fl[k]]}" aria-label="${DQ_LABEL[r.fl[k]]}"></i>` : ""}</td>`).join("")}</tr>`).join("")}
       </tbody></table></div>
   </section>`;
@@ -431,6 +440,7 @@ async function screenPage() {
     [...p.keys()].forEach((k) => { if (p.get(k) === "") p.delete(k); });
     return `#/screen?${p}`;
   };
+  bindXls(app, () => screenSheets(list, state, preset));
   document.getElementById("filters").onsubmit = (e) => { e.preventDefault(); location.hash = toHash(); };
   app.querySelectorAll(".sortable").forEach((th) => th.onclick = () => {
     const k = th.dataset.k;
@@ -461,10 +471,12 @@ async function comparePage() {
     <div class="cmp-add">
       ${items.map((x) => `<span class="chip chip-on">${esc(x.s.n)}<button type="button" class="chip-x" data-rm="${x.c}" aria-label="${esc(x.s.n)} 빼기"><i class="ti ti-x" aria-hidden="true"></i></button></span>`).join("")}
       ${items.length < 3 ? `<div class="search" id="cmp-search" style="max-width:280px;flex:1"></div>` : ""}
+      ${items.length ? xlsBtn() : ""}
     </div>
     ${items.length ? `<div class="tscroll"><table class="t cmp">
       <thead><tr><th></th>${items.map((x) => `<th class="num"><a href="#/c/${x.c}">${esc(x.s.n)}</a><div class="muted small" style="font-weight:400">${esc(x.s.i)}</div></th>`).join("")}</tr></thead>
       <tbody>
+        ${metric("감사의견", (x) => ({ n: null, t: `${x.s.au || "정보 없음"}${riskTag(x.s)}` }), null)}
         ${metric("매출", (x) => ({ n: x.s.rev, t: fmtWon(x.s.rev) }), null)}
         ${metric("매출 증가율", (x) => ({ n: x.s.g, t: fmtPct(x.s.g) }), "high")}
         ${metric("영업이익률", (x) => ({ n: x.s.om, t: fmtPct(x.s.om) }), "high")}
@@ -487,19 +499,20 @@ async function comparePage() {
   </section>`;
   app.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => setCodes(items.map((x) => x.c).filter((c) => c !== b.dataset.rm)));
   const box = document.getElementById("cmp-search");
-  if (box) mountPicker(box, (c) => { if (!items.some((x) => x.c === c)) setCodes([...items.map((x) => x.c), c]); });
+  bindXls(app, () => compareSheets(items));
+  if (box) mountPicker(box, (c) => { if (!items.some((x) => x.c === c)) setCodes([...items.map((x) => x.c), c]); }, (c) => by[c]);
 }
 
-/* 검색해서 고르기 (이동 대신 콜백) */
-function mountPicker(el, onPick) {
-  el.className = "search";
+/* 검색해서 고르기 (이동 대신 콜백). ok: 고를 수 있는 회사인지 (금융사는 재무 구조가 달라 비교 목록에 없다) */
+function mountPicker(el, onPick, ok = () => true) {
+  el.className = "search pick";
   el.innerHTML = `<input type="search" placeholder="비교할 기업 추가" autocomplete="off" aria-label="비교할 기업 검색"><div class="results"></div>`;
   const input = el.querySelector("input"), box = el.querySelector(".results");
   input.addEventListener("input", async () => {
     const q = input.value.trim().toLowerCase();
     if (!q) { box.classList.remove("on"); return; }
     const index = await load("data/index.json");
-    const items = index.filter((c) => c.n.toLowerCase().includes(q) || c.c.startsWith(q)).slice(0, 8);
+    const items = index.filter((c) => (c.n.toLowerCase().includes(q) || c.c.startsWith(q)) && ok(c.c)).slice(0, 8);
     box.innerHTML = items.map((c) => `<a href="#" data-c="${c.c}"><span class="r-name">${esc(c.n)}</span><span class="r-meta">${c.c}</span></a>`).join("");
     box.classList.toggle("on", items.length > 0);
     box.querySelectorAll("a").forEach((a) => a.onclick = (e) => { e.preventDefault(); onPick(a.dataset.c); });
@@ -1546,9 +1559,11 @@ const topPct = (t) => t == null ? "–" : t > 50 ? `하위 ${Math.max(1, 100 - t
 function glanceCard(d) {
   const c = d.consult || {}, f = (d.findings || [])[0];
   if (!c.posture && !f) return "";
+  const w = d.warn;
   const ask = c.ask || (c.questions || [])[0];
   const row = (k, v) => v ? `<div class="gl-r"><span class="gl-k">${k}</span><div>${v}</div></div>` : "";
-  return `<div class="card glance" aria-label="한눈에">
+  return `<div class="card glance${w ? (w.stop ? " gl-stop" : " gl-warn") : ""}" aria-label="한눈에">
+    ${row(`<i class="ti ti-alert-octagon" aria-hidden="true"></i> ${w && w.stop ? "위험" : "주의"}`, w ? w.items.map((x) => `<b>${esc(x.title)}</b> — ${esc(x.text)}`).join("<br>") + ` <a href="#" data-go="risk">자세히</a>` : "")}
     ${row("국면", c.posture ? `<b>${esc(c.posture)}</b>${c.move ? ` — ${esc(c.move)}` : ""}` : "")}
     ${row("눈에 띄는 숫자", f ? `<b>${esc(f.head)}</b> — ${esc((f.so || "").split(" — ")[0])}` : "")}
     ${row("먼저 물을 것", ask ? esc(ask) : "")}
@@ -1582,10 +1597,11 @@ function planSection(p) {
     </div>`).join("");
   const tl = whenOrder.filter((w) => (tlMap[w] || []).length).map((w) => `<li><b>${w}</b><span>${tlMap[w].map(esc).join(" / ")}</span></li>`).join("");
   return `<div class="section plan">
-    <h2 class="h2i"><i class="ti ti-map-2" aria-hidden="true"></i>앞으로 3년, 과제 ${p.themes.length}가지 <span class="h-note">중요한 순서</span></h2>
+    <h2 class="h2i"><i class="ti ti-map-2" aria-hidden="true"></i>앞으로 3년, 과제 ${p.themes.length}가지 <span class="h-note">참고용 · 중요한 순서</span></h2>
+    <p class="muted small" style="margin:-4px 0 10px">공개 자료만 보고 밖에서 세운 가설입니다. 회사의 실제 계획이 아니며, 담당과 시점은 일반적인 예시입니다.</p>
     ${themes}
     ${tl ? `<details class="assume"><summary>시점별로 보기</summary><ol class="p100" style="margin-top:8px">${tl}</ol></details>` : ""}
-    <p class="muted small" style="margin-top:8px">매출 숫자는 예측하지 않습니다 (3년 매출 예측 오차 중간값 28%, <a href="#/validation">검증</a>).</p>
+    <p class="muted small" style="margin-top:8px">매출 숫자는 예측하지 않습니다. 과거 데이터로 시험해 보니 가장 나은 방법도 크게 빗나갔습니다 (<a href="#/validation">검증</a>).</p>
   </div>`;
 }
 
@@ -1707,7 +1723,7 @@ function quarterSection(q) {
   </div>`;
 }
 
-const PANELS = [["overview", "개요"], ["biz", "사업·경쟁"], ["plan", "기획·전략"], ["people", "고용·인력"], ["risk", "공시·리스크"]];
+const PANELS = [["overview", "개요"], ["biz", "사업·경쟁"], ["people", "고용·인력"], ["risk", "공시·리스크"], ["plan", "기획·전략(참고)"]];
 
 /* 기업 페이지 탭: 한 번에 한 패널만 보여 준다. 선택은 주소(#/c/코드?t=탭)에 남겨 새로고침·공유해도 유지 */
 function bindPanels(root, code) {
@@ -1754,6 +1770,7 @@ function finCompany(d, code) {
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${starBtn(d.stock, true)}
         ${shareBtn(d)}
+        ${xlsBtn("엑셀")}
         ${d.dart ? `<a class="btn" href="${d.dart}" target="_blank" rel="noopener"><i class="ti ti-external-link" aria-hidden="true"></i>공시 원문</a>` : ""}
       </div>
     </div>
@@ -1776,6 +1793,7 @@ function finCompany(d, code) {
     ${planSection(d.plan)}
     ${newsSection(d)}
     <p class="muted small">금융사 3년 과제는 같은 업권 중간값과 벌어진 지표에서 고릅니다. 공시 재무제표로 계산한 근사치라 회사가 직접 밝히는 수치(예: 공시 NIM)와 다를 수 있습니다.</p>`;
+  bindXls(app, () => companySheets(d));
   bindStars(app);
 }
 
@@ -1793,6 +1811,7 @@ async function company(code) {
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${starBtn(d.stock, true)}
         ${shareBtn(d)}
+        ${xlsBtn("엑셀")}
         <a class="btn" href="#/compare?c=${d.stock}"><i class="ti ti-arrows-diff" aria-hidden="true"></i>비교</a>
         ${d.dart ? `<a class="btn" href="${d.dart}" target="_blank" rel="noopener"><i class="ti ti-external-link" aria-hidden="true"></i>공시 원문</a>` : ""}
         ${(() => { const cs = CASES.find((x) => x[2] === d.stock); return cs ? `<a class="btn" href="#/cases/${cs[0]}"><i class="ti ti-notebook" aria-hidden="true"></i>분석 보기</a>` : ""; })()}
@@ -1809,6 +1828,7 @@ async function company(code) {
       ${profileCard(d)}
       <h2 class="h2i"><i class="ti ti-chart-dots" aria-hidden="true"></i>핵심 지표 <span class="h-note">${d.year} 사업보고서 · 5년 추이</span></h2>
       <div class="kpis k8">${kpiGrid(d)}</div>
+      ${d.fx ? `<p class="muted small"><i class="ti ti-currency-dollar" aria-hidden="true"></i> ${esc(d.fx)}</p>` : ""}
       ${dqNote(d)}
       <p class="muted small">${d.fs}재무제표 기준${d.fs === "연결" ? " (자회사 포함, 사업 구성·기획·전략과 같은 기준). '별도'는 본사 단독 실적" : ""}. 직원 수·평균 급여는 국내 본사 기준(사업보고서 직원 현황)입니다.</p>
     </section>
@@ -1835,7 +1855,8 @@ async function company(code) {
       <div class="section">
         <h2 class="h2i"><i class="ti ti-building-community" aria-hidden="true"></i>비교 기업 <span class="h-note">가장 가까운 8곳</span></h2>
         <p class="muted small" style="margin:-4px 0 8px">한국거래소 주요 제품으로 묶은 사업 유형(예: 웹툰·웹소설)이 같은 회사를 먼저, 그다음 같은 중분류 안에서 업종 코드가 더 많이 같고 매출 규모가 비슷한 회사 순으로 ${d.peer_n}곳을 골랐습니다${d.peer_basis ? ` (${esc(d.peer_basis)})` : ""}. 업종 코드가 한 단계 덜 같으면 매출이 1.5~2배 더 차이 나는 것과 비슷하게 멀다고 봅니다.</p>
-        <div class="tscroll"><table class="t">
+        <div id="peer-pick"></div>
+        <div class="tscroll" id="peer-auto"><table class="t">
           <thead><tr><th>기업</th><th class="hide-m">업종 일치</th><th class="num">매출</th><th class="num">매출 증가율</th><th class="num">영업이익률</th><th class="num hide-m">부채비율</th></tr></thead>
           <tbody>${[...d.peers].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0)).map((p) => `
             <tr class="${p.me ? "me" : ""}"><td>${p.me ? esc(p.name) : `<a href="#/c/${p.stock}">${esc(p.name)}</a>`}</td>
@@ -1866,6 +1887,8 @@ async function company(code) {
   bindStars(app);
   bindEmp(app, d.nps);
   bindPanels(app, code);
+  bindXls(app, () => companySheets(d));
+  bindPeers(d);
   bindSim(app);
   // 인력 신호의 과거 검증 결과 (검증 페이지 데이터에서)
   const wv = app.querySelector(".wf-valid");
@@ -1877,6 +1900,142 @@ async function company(code) {
     if (surge && d.nps && d.nps.chg_12m != null && d.nps.chg_12m >= 10) out.push(`<span class="vbadge"><i class="ti ti-shield-check" aria-hidden="true"></i>검증된 신호</span> 1년 새 고용이 10% 넘게 늘어난 회사의 ${Math.round(surge.rate_signal * 100)}%가 2년 안에 적자 전환·상장폐지 (나머지 ${Math.round(surge.rate_other * 100)}%). 빠른 확장의 비용 부담을 확인할 필요가 있습니다.`);
     wv.innerHTML = out.map((x) => `<p class="small" style="margin:4px 0">${x}</p>`).join("");
   }).catch(() => {});
+}
+
+/* ---------------- 비교 기업 직접 고르기 ---------------- */
+/* 자동으로 고른 회사에서 빼거나 다른 회사를 넣으면 중간값과 순위를 그 자리에서 다시 계산한다. 고른 목록은 이 브라우저에만 저장한다. */
+const PEER_KEY = "underdog_peers";
+const getPeers = () => { try { return JSON.parse(localStorage.getItem(PEER_KEY) || "{}"); } catch { return {}; } };
+const PEER_COLS = [["rev", "매출", fmtWon, 1], ["g", "매출 증가율", fmtPct, 1], ["om", "영업이익률", fmtPct, 1], ["roe", "ROE", fmtPct, 1], ["dr", "부채비율", (v) => fmtPct(v, 0), -1],
+  ["cv", "영업현금 전환율", (v) => v == null ? "–" : `${v.toFixed(2)}배`, 1], ["sal", "평균 급여", fmtWon, 1], ["ng", "1년 고용 변화", fmtPct, 1]];
+const median = (a) => { const s = a.filter((v) => v != null).sort((x, y) => x - y), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : null; };
+/* 중간값은 비교 기업만으로, 순위는 이 회사까지 넣어 센다 (사이트의 다른 순위와 같은 방식). 매출은 순위를 매기지 않는다 */
+function peerStats(me, peers) {
+  return PEER_COLS.map(([k, label, f, dir]) => {
+    const ps = peers.filter((r) => r[k] != null && !(r.fl && r.fl[k] && r.fl[k] !== "fixed")), v = me[k];
+    return { k, label, f, v, med: median(ps.map((r) => r[k])), rank: v == null || k === "rev" || !ps.length ? null : 1 + ps.filter((r) => (r[k] - v) * dir > 0).length, total: ps.length + 1 };
+  });
+}
+async function bindPeers(d) {
+  const box = document.getElementById("peer-pick");
+  if (!box) return;
+  let rows;
+  try { rows = await load("data/screener.json"); } catch { return; }
+  const by = Object.fromEntries(rows.map((r) => [r.c, r])), me = by[d.stock];
+  const auto = d.peers.filter((p) => !p.me && by[p.stock]).map((p) => p.stock);
+  if (!me || !box.isConnected) return;
+  const read = () => { const s = getPeers()[d.stock]; return s ? s.filter((c) => by[c] && c !== d.stock) : null; };
+  const write = (list) => { const all = getPeers(); if (list) all[d.stock] = list; else delete all[d.stock]; try { localStorage.setItem(PEER_KEY, JSON.stringify(all)); } catch { /* 저장이 막힌 브라우저 */ } draw(list); };
+  const draw = (saved) => {
+    const mine = saved || auto, on = !!saved, st = peerStats(me, mine.map((c) => by[c]));
+    box.innerHTML = `<div class="cmp-add">${mine.map((c) => `<span class="chip chip-on">${esc(by[c].n)}<button type="button" class="chip-x" data-rm="${c}" aria-label="${esc(by[c].n)} 빼기"><i class="ti ti-x" aria-hidden="true"></i></button></span>`).join("")}
+        ${mine.length < 20 ? `<div id="peer-add"></div>` : ""}${on ? `<button type="button" class="btn" id="peer-reset"><i class="ti ti-refresh" aria-hidden="true"></i>처음 목록으로</button>` : ""}</div>
+      ${on ? (mine.length ? `<div class="tscroll"><table class="t">
+        <thead><tr><th>내가 고른 ${mine.length}곳</th>${st.map((s) => `<th class="num">${s.label}</th>`).join("")}</tr></thead><tbody>
+        <tr class="me"><td>${esc(me.n)}</td>${st.map((s) => `<td class="num">${s.f(s.v)}</td>`).join("")}</tr>
+        <tr><td><b>중간값</b></td>${st.map((s) => `<td class="num"><b>${s.f(s.med)}</b></td>`).join("")}</tr>
+        <tr><td class="muted">${esc(me.n)} 순위</td>${st.map((s) => `<td class="num">${s.rank ? `${s.total}곳 중 ${s.rank}위` : "–"}</td>`).join("")}</tr>
+        ${mine.map((c) => `<tr><td><a href="#/c/${c}">${esc(by[c].n)}</a>${riskTag(by[c])}</td>${PEER_COLS.map(([k, , f]) => `<td class="num">${f(by[c][k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        <p class="muted small">이 표만 직접 고른 회사로 계산합니다. 위의 강점·약점과 리포트는 자동으로 고른 ${d.peer_n}곳 기준 그대로입니다. 고른 목록은 이 브라우저에만 저장됩니다.</p>` : `<div class="empty">비교할 회사를 넣어 주세요.</div>`)
+        : `<p class="muted small" style="margin:0 0 8px">회사를 빼거나 넣으면 중간값과 순위를 바로 다시 계산합니다.</p>`}`;
+    document.getElementById("peer-auto").hidden = on;
+    const add = document.getElementById("peer-add"), reset = document.getElementById("peer-reset");
+    if (add) mountPicker(add, (c) => { if (!mine.includes(c)) write([...mine, c]); }, (c) => by[c] && c !== d.stock);
+    if (reset) reset.onclick = () => write(null);
+    box.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => write(mine.filter((c) => c !== b.dataset.rm)));
+  };
+  draw(read());
+}
+
+/* ---------------- 엑셀 내려받기 ---------------- */
+
+function xlsBtn(label = "엑셀 내려받기") { return `<button class="btn" type="button" data-xls><i class="ti ti-file-spreadsheet" aria-hidden="true"></i>${label}</button>`; }
+function bindXls(root, make) {
+  const b = root.querySelector("[data-xls]");
+  if (!b) return;
+  b.onclick = async () => {
+    const was = b.innerHTML;
+    b.disabled = true;
+    try {
+      if (!window.UnderdogXlsx) await new Promise((ok, no) => { document.head.append(Object.assign(document.createElement("script"), { src: "xlsx.js?v=1", onload: ok, onerror: no })); });
+      const { file, sheets } = await make();
+      await window.UnderdogXlsx.save(file, sheets);
+      b.innerHTML = was;
+    } catch { b.innerHTML = `<i class="ti ti-alert-triangle" aria-hidden="true"></i>다시 눌러 주세요`; }
+    b.disabled = false;
+  };
+}
+const eok = (v) => v == null ? null : v / 1e8, man = (v) => v == null ? null : v / 1e4;
+/* 조건검색 한 줄 → 엑셀 한 줄. 제목에 단위를 적는다 */
+const X_COLS = [
+  ["종목코드", 10, "text", (r) => r.c], ["회사", 20, "text", (r) => r.n], ["시장", 10, "text", (r) => r.m], ["업종", 26, "text", (r) => r.i], ["재무제표", 9, "text", (r) => r.fs],
+  ["매출 (억원)", 13, "dec", (r) => eok(r.rev)], ["매출 증가율", 12, "pct", (r) => r.g], ["영업이익률", 12, "pct", (r) => r.om], ["ROE", 10, "pct", (r) => r.roe], ["부채비율", 10, "pct", (r) => r.dr],
+  ["영업현금 전환율 (배)", 18, "dec", (r) => r.cv], ["잉여현금흐름 (억원)", 18, "dec", (r) => eok(r.fcf)], ["올해 누적 매출 증가율", 19, "pct", (r) => r.qg], ["올해 누적 영업이익률", 19, "pct", (r) => r.qm],
+  ["직원 수 (명)", 12, "int", (r) => r.emp], ["평균 급여 (만원)", 15, "int", (r) => man(r.sal)], ["1년 고용 변화", 13, "pct", (r) => r.ng], ["퇴사율 근사", 12, "pct", (r) => r.lr], ["인력 흐름 유형", 14, "text", (r) => r.wf],
+  ["약점 수", 9, "int", (r) => r.wk], ["검증된 위험 신호 수", 18, "int", (r) => r.sig], ["해외법인 수", 11, "int", (r) => r.ov], ["해외법인 적자 비중", 17, "pct", (r) => r.ovl == null ? null : r.ovl / 100],
+  ["감사의견", 11, "text", (r) => r.au || "정보 없음"], ["존속 위험", 10, "text", (r) => r.ws ? "있음" : ""],
+  ["확인이 필요한 숫자", 24, "text", (r) => Object.entries(r.fl || {}).map(([k, l]) => `${(X_FL[k] || k)}: ${DQ_LABEL[l] || l}`).join(", ")],
+];
+const X_FL = { rev: "매출", g: "매출 증가율", om: "영업이익률", roe: "ROE", dr: "부채비율", cv: "영업현금 전환율", sal: "평균 급여", emp: "직원 수", eg: "직원 증감" };
+const xCols = (a) => a.map(([h, w, f]) => ({ h, w, f }));
+async function aboutSheet(lines) {
+  const m = await load("data/meta.json").catch(() => ({}));
+  return { name: "안내", cols: [{ h: "항목", w: 18 }, { h: "내용", w: 100 }], rows: [...lines, ["출처", m.source || "금융감독원 OpenDART"], ["기준", `${m.year}년 사업보고서${m.quarter ? `, 올해 누적은 ${m.quarter}까지` : ""}`],
+    ["데이터 갱신일", m.generated || ""], ["금액", "연결재무제표 기준 (연결이 없는 회사는 별도). 외화로 공시하는 회사는 그해 평균 환율로 원화로 바꾼 값"], ["직원·급여", "사업보고서의 국내 본사 기준. 고용 변화와 퇴사율은 국민연금 가입자 기준"],
+    ["빈 칸", "공시에 없거나 계산할 수 없는 값"], ["주의", "공시를 자동으로 읽은 값이라 원문과 다를 수 있습니다. 투자 권유가 아닙니다."], ["주소", siteRoot()]] };
+}
+async function screenSheets(list, state, preset) {
+  const f = state.f, on = (v) => v !== "" && v != null && v !== false;
+  const cond = [["업종", f.ind], ["시장", f.mkt], ["매출 (억원 이상)", f.rev || ""], ["영업이익률 (% 이상)", f.om], ["부채비율 (% 이하)", f.dr], ["평균 급여 (만원 이상)", f.sal || ""], ["직원 (명 이상)", f.emp || ""],
+    ["1년 고용 변화 (% 이상)", f.ng], ["해외법인 (곳 이상)", f.ov || ""], ["올해 적자 전환", f.ql ? "예" : ""], ["감사의견", f.au && AUDIT_F[f.au][0]]].filter(([, v]) => on(v)).map(([k, v]) => `${k} ${v}`).join(", ") || "없음";
+  const key = [...COLS, ...Object.values(EXTRA_COL)].find(([k]) => k === state.sort);
+  return { file: `Underdog_${preset && !hashQuery().custom ? preset.label : "조건검색"}_${list.length}곳.xlsx`, sheets: [
+    { name: "기업 목록", filter: true, cols: [{ h: "순위", w: 7, f: "int" }, ...xCols(X_COLS)], rows: list.map((r, i) => [i + 1, ...X_COLS.map((x) => x[3](r))]) },
+    await aboutSheet([["고른 조건", cond], ["정렬", `${key ? key[1] : state.sort} ${state.desc ? "높은" : "낮은"} 순 (이 값이 없거나 확인이 필요한 회사는 뺐습니다)`]])] };
+}
+async function compareSheets(items) {
+  const ks = items.flatMap((x) => kpiRows(x.d).map((r) => [x.s.n, ...r])), years = kpiYears(items.map((x) => x.d));
+  return { file: `Underdog_비교_${items.map((x) => x.s.n).join("_")}.xlsx`, sheets: [
+    { name: "비교", filter: true, cols: xCols(X_COLS), rows: items.map((x) => [...X_COLS.map((c) => c[3](x.s))]) },
+    { name: "연도별 지표", filter: true, cols: [{ h: "회사", w: 20 }, { h: "지표", w: 20 }, { h: "단위", w: 8 }, ...years.map((y) => ({ h: `${y}년`, w: 14, f: "dec" }))], rows: ks.map(([n, l, u, s]) => [n, l, u, ...years.map((y) => s[y] ?? null)]) },
+    await aboutSheet([["비교한 회사", items.map((x) => `${x.s.n} (${x.c})`).join(", ")]])] };
+}
+/* 연도별 지표: 한 표 안에 억원·%·명이 섞이므로 단위 칸을 따로 두고, %는 숫자 그대로(12.3) 넣는다 */
+const K_UNIT = { revenue_growth: "%", operating_margin: "%", debt_ratio: "%", gross_margin: "%", sga_ratio: "%", roe: "%", employees: "명", avg_salary: "만원", revenue_per_employee: "만원" };
+function kpiRows(d) {
+  return (d.kpis || []).filter((k) => (k.series || []).some((v) => v != null)).map((k) => {
+    const u = K_UNIT[k.key] || (k.kind === "pct" ? "%" : k.kind === "people" ? "명" : k.kind === "x" || k.kind === "ratio" ? "배" : k.kind === "num" ? "" : "억원");
+    const c = { "%": 100, "만원": 1e-4, "억원": 1e-8 }[u] || 1;
+    return [k.label, u, Object.fromEntries((k.years || []).map((y, i) => [y, k.series[i] == null ? null : k.series[i] * c]))];
+  });
+}
+const kpiYears = (ds) => [...new Set(ds.flatMap((d) => (d.kpis || []).flatMap((k) => k.years || [])))].sort();
+async function companySheets(d) {
+  const years = kpiYears([d]), fin = d.kind === "fin", c = d.consult || {}, sheets = [];
+  const sum = [...((d.warn || {}).items || []).map((x) => ["위험", `${x.title}: ${x.text}`]), ...(c.posture ? [["국면", c.posture], ["국면 근거", c.why], ["방향", c.move]] : []),
+    ...(d.findings || []).map((f) => ["눈에 띄는 숫자", `${f.head} — ${f.so || ""}`]), ...(c.ask ? [["먼저 물을 것", c.ask]] : [])];
+  if (sum.length) sheets.push({ name: "요약", cols: [{ h: "항목", w: 16 }, { h: "내용", w: 110 }], rows: sum });
+  sheets.push({ name: "연도별 지표", cols: [{ h: "지표", w: 22 }, { h: "단위", w: 8 }, ...years.map((y) => ({ h: `${y}년`, w: 14, f: "dec" }))], rows: kpiRows(d).map(([l, u, s]) => [l, u, ...years.map((y) => s[y] ?? null)]) });
+  if (fin) {
+    if ((d.compare || []).length) sheets.push({ name: "업권 비교", cols: [{ h: "지표", w: 24 }, { h: d.name, w: 16 }, { h: "업권 중간값", w: 16 }, { h: "판단", w: 10 }], rows: d.compare.map((x) => [x.label, x.me, x.med, x.better == null ? "" : x.better ? "앞섬" : "뒤처짐"]) });
+  } else {
+    const by = Object.fromEntries((await load("data/screener.json")).map((r) => [r.c, r])), own = getPeers()[d.stock];
+    const codes = (own || d.peers.filter((p) => !p.me).map((p) => p.stock)).filter((x) => by[x] && x !== d.stock);
+    if (by[d.stock]) {
+      const ps = codes.map((x) => by[x]), row = (tag, get) => [tag, ...X_COLS.map((x, i) => get(x, i))];
+      const med = X_COLS.map(([h, , t, f]) => ["pct", "dec", "int"].includes(t) && !/수$|신호/.test(h) ? median(ps.map(f)) : null);
+      sheets.push({ name: "비교 기업", note: own ? "직접 고른 비교 기업입니다." : `자동으로 고른 ${d.peer_n}곳 가운데 가장 가까운 ${ps.length}곳입니다. 강점과 약점은 ${d.peer_n}곳 전체 기준이라 이 표의 중간값과 다를 수 있습니다.`,
+        cols: [{ h: "구분", w: 10 }, ...xCols(X_COLS)], rows: [row("이 회사", (x) => x[3](by[d.stock])), row("중간값", (x, i) => x[0] === "회사" ? `비교 기업 ${ps.length}곳` : med[i]), ...ps.map((p) => row("비교 기업", (x) => x[3](p)))] });
+    }
+    const sw = [...(d.strengths || []).map((s) => ["강점", s]), ...(d.weaknesses || []).map((s) => ["약점", s])];
+    if (sw.length) sheets.push({ name: "강점과 약점", cols: [{ h: "구분", w: 8 }, { h: "지표", w: 20 }, { h: "이 회사", w: 12 }, { h: "비교 기업 중간값", w: 17 }, { h: "순위", w: 8, f: "int" }, { h: "비교한 회사 수", w: 15, f: "int" }, { h: "뜻", w: 60 }], rows: sw.map(([k, s]) => [k, s.label, s.value, s.median, s.rank, s.total, s.plain]) });
+    const seg = (d.biz || {}).segments || [];
+    if (seg.length) sheets.push({ name: "사업 구성", cols: [{ h: "부문·품목", w: 30 }, ...(d.biz.periods || []).slice(0, 3).map((p) => ({ h: `${p.replace(/금\s*액\s*/, "").trim()} (억원)`, w: 18, f: "dec" })), { h: "비중", w: 10, f: "pct" }, { h: "전년 대비", w: 11, f: "pct" }], rows: seg.map((s) => [s.name, ...(d.biz.periods || []).slice(0, 3).map((_, i) => eok(s.values[i])), s.share, s.growth]) });
+  }
+  if (((d.plan || {}).themes || []).length) sheets.push({ name: "3년 과제 (참고)", cols: [{ h: "순서", w: 7, f: "int" }, { h: "과제", w: 40 }, { h: "근거", w: 60 }, { h: "할 일", w: 60 }, { h: "성과 지표", w: 44 }, { h: "시점", w: 12 }, { h: "담당 (예시)", w: 18 }],
+    rows: d.plan.themes.flatMap((t, i) => t.actions.map((a, j) => [i + 1, j ? "" : t.title, j ? "" : t.why, a.act, a.kpi, a.when, t.owner])) });
+  sheets.push(await aboutSheet([["회사", `${d.name} (${d.stock}, ${d.market}, ${d.industry})`], ["재무제표", `${d.year}년 사업보고서 · ${d.fs}재무제표`], ...(d.fx ? [["환율", d.fx]] : []), ...(d.dart ? [["공시 원문", d.dart]] : [])]));
+  return { file: `Underdog_${d.name}_${d.stock}.xlsx`, sheets };
 }
 
 async function reportPage(code) {
