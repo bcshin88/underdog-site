@@ -982,7 +982,7 @@ function groupBars(groups, yrs, label) {
     return `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - y(v)).toFixed(1)}" rx="1.5" class="sg-y${j}"><title>${esc(g.name)} ${yrs[j]}: ${compact(v, "won")}원</title></rect>`;
   }).join("") + (g.vals[2] > 0 ? `<text x="${(L + gi * gw + gw / 2 + bw + 2).toFixed(1)}" y="${(y(g.vals[2]) - 3).toFixed(1)}" class="c-vl cb-vl" text-anchor="middle">${compact(g.vals[2], "won")}</text>` : "")
     + `<text x="${(L + gi * gw + gw / 2).toFixed(1)}" y="${KF.XL}" class="c-x" text-anchor="middle">${esc(g.name.length > 7 ? g.name.slice(0, 6) + "…" : g.name)}</text>`).join("");
-  const legend = legendRow(yrs.map((t, j) => [t, `sg-y${j}`]));
+  const legend = legendRow(yrs.map((t, j) => [t, `sg-y${j}`]).filter(([t]) => t));
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">
     <line x1="${L}" x2="${W - R}" y1="${base}" y2="${base}" class="c-zero"/>${bars}${legend}</svg>`;
 }
@@ -1019,7 +1019,7 @@ function balanceCard(by, fallback) {
   const a = by.assets, l = by.liabilities, e = by.equity, dr = by.debt_ratio;
   const last3 = (k) => (k && k.series ? k.series.slice(-3) : []);
   if (!a || last3(a).filter((v) => v > 0).length < 2) return "";
-  const yrs = a.years.slice(-3).map((y) => `'${String(y).slice(2)}`);
+  const yrs = [null, null, null].concat(a.years.map((y) => `'${String(y).slice(2)}`)).slice(-3);  // 막대 자리는 3칸 고정: 2년치만 있으면 연도도 앞을 비워 맞춘다
   const pad = (v) => [null, null, null].concat(v).slice(-3);
   const chart = groupBars([["자산", a], ["부채", l], ["자본", e]].map(([n, k]) => ({ name: n, vals: pad(last3(k)) })), yrs, "자산·부채·자본 3개년 비교");
   const [cls, delta] = dr ? kpiDelta(dr) : ["", ""];
