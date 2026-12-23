@@ -402,9 +402,10 @@ async function screenPage() {
   };
   // 정렬 기준 지표에 '확인 필요'·'제외' 표시가 붙은 회사는 랭킹에서 뺀다 (공시 입력 오류가 1위에 오르지 않게)
   const flagged = (r) => r.fl && r.fl[state.sort] && r.fl[state.sort] !== "fixed";
-  const nFlagged = rows.filter(pass).filter((r) => r[state.sort] != null && flagged(r)).length;
-  const list = rows.filter(pass).filter((r) => r[state.sort] != null && !flagged(r))
-    .sort((a, b) => (state.desc ? b[state.sort] - a[state.sort] : a[state.sort] - b[state.sort]));
+  // 감사의견으로 거를 때는 위험한 회사를 놓치지 않는 것이 먼저라, 빼지 않고 맨 뒤에 둔다
+  const keepAll = !!state.f.au, unranked = (r) => r[state.sort] == null || flagged(r), hit = rows.filter(pass);
+  const nFlagged = keepAll ? 0 : hit.filter((r) => r[state.sort] != null && flagged(r)).length;
+  const list = [...hit.filter((r) => !unranked(r)).sort((a, b) => (state.desc ? b[state.sort] - a[state.sort] : a[state.sort] - b[state.sort])), ...(keepAll ? hit.filter(unranked) : [])];
 
   app.innerHTML = `<section class="section" style="border-top:0;padding-top:32px">
     <h1 class="h2i" style="font-size:28px;margin-bottom:6px"><i class="ti ti-filter" aria-hidden="true"></i>조건검색 · 랭킹</h1>
@@ -1908,11 +1909,12 @@ const PEER_KEY = "underdog_peers";
 const getPeers = () => { try { return JSON.parse(localStorage.getItem(PEER_KEY) || "{}"); } catch { return {}; } };
 const PEER_COLS = [["rev", "매출", fmtWon, 1], ["g", "매출 증가율", fmtPct, 1], ["om", "영업이익률", fmtPct, 1], ["roe", "ROE", fmtPct, 1], ["dr", "부채비율", (v) => fmtPct(v, 0), -1],
   ["cv", "영업현금 전환율", (v) => v == null ? "–" : `${v.toFixed(2)}배`, 1], ["sal", "평균 급여", fmtWon, 1], ["ng", "1년 고용 변화", fmtPct, 1]];
+const usable = (r, k) => r[k] != null && !(r.fl && r.fl[k] && r.fl[k] !== "fixed");  // '확인 필요'·'제외' 표시가 붙은 값은 중간값과 순위에 넣지 않는다
 const median = (a) => { const s = a.filter((v) => v != null).sort((x, y) => x - y), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : null; };
 /* 중간값은 비교 기업만으로, 순위는 이 회사까지 넣어 센다 (사이트의 다른 순위와 같은 방식). 매출은 순위를 매기지 않는다 */
 function peerStats(me, peers) {
   return PEER_COLS.map(([k, label, f, dir]) => {
-    const ps = peers.filter((r) => r[k] != null && !(r.fl && r.fl[k] && r.fl[k] !== "fixed")), v = me[k];
+    const ps = peers.filter((r) => usable(r, k)), v = me[k];
     return { k, label, f, v, med: median(ps.map((r) => r[k])), rank: v == null || k === "rev" || !ps.length ? null : 1 + ps.filter((r) => (r[k] - v) * dir > 0).length, total: ps.length + 1 };
   });
 }
@@ -1977,6 +1979,7 @@ const X_COLS = [
   ["확인이 필요한 숫자", 24, "text", (r) => Object.entries(r.fl || {}).map(([k, l]) => `${(X_FL[k] || k)}: ${DQ_LABEL[l] || l}`).join(", ")],
 ];
 const X_FL = { rev: "매출", g: "매출 증가율", om: "영업이익률", roe: "ROE", dr: "부채비율", cv: "영업현금 전환율", sal: "평균 급여", emp: "직원 수", eg: "직원 증감" };
+const X_KEY = { "매출 (억원)": "rev", "매출 증가율": "g", "영업이익률": "om", "ROE": "roe", "부채비율": "dr", "영업현금 전환율 (배)": "cv", "평균 급여 (만원)": "sal" };
 const xCols = (a) => a.map(([h, w, f]) => ({ h, w, f }));
 async function aboutSheet(lines) {
   const m = await load("data/meta.json").catch(() => ({}));
@@ -1991,7 +1994,7 @@ async function screenSheets(list, state, preset) {
   const key = [...COLS, ...Object.values(EXTRA_COL)].find(([k]) => k === state.sort);
   return { file: `Underdog_${preset && !hashQuery().custom ? preset.label : "조건검색"}_${list.length}곳.xlsx`, sheets: [
     { name: "기업 목록", filter: true, cols: [{ h: "순위", w: 7, f: "int" }, ...xCols(X_COLS)], rows: list.map((r, i) => [i + 1, ...X_COLS.map((x) => x[3](r))]) },
-    await aboutSheet([["고른 조건", cond], ["정렬", `${key ? key[1] : state.sort} ${state.desc ? "높은" : "낮은"} 순 (이 값이 없거나 확인이 필요한 회사는 뺐습니다)`]])] };
+    await aboutSheet([["고른 조건", cond], ["정렬", `${key ? key[1] : state.sort} ${state.desc ? "높은" : "낮은"} 순 (이 값이 없거나 확인이 필요한 회사는 ${f.au ? "맨 뒤에 두었습니다" : "뺐습니다"})`]])] };
 }
 async function compareSheets(items) {
   const ks = items.flatMap((x) => kpiRows(x.d).map((r) => [x.s.n, ...r])), years = kpiYears(items.map((x) => x.d));
@@ -2023,7 +2026,7 @@ async function companySheets(d) {
     const codes = (own || d.peers.filter((p) => !p.me).map((p) => p.stock)).filter((x) => by[x] && x !== d.stock);
     if (by[d.stock]) {
       const ps = codes.map((x) => by[x]), row = (tag, get) => [tag, ...X_COLS.map((x, i) => get(x, i))];
-      const med = X_COLS.map(([h, , t, f]) => ["pct", "dec", "int"].includes(t) && !/수$|신호/.test(h) ? median(ps.map(f)) : null);
+      const med = X_COLS.map(([h, , t, f]) => ["pct", "dec", "int"].includes(t) && !/수$|신호/.test(h) ? median(ps.filter((p) => !X_KEY[h] || usable(p, X_KEY[h])).map(f)) : null);
       sheets.push({ name: "비교 기업", note: own ? "직접 고른 비교 기업입니다." : `자동으로 고른 ${d.peer_n}곳 가운데 가장 가까운 ${ps.length}곳입니다. 강점과 약점은 ${d.peer_n}곳 전체 기준이라 이 표의 중간값과 다를 수 있습니다.`,
         cols: [{ h: "구분", w: 10 }, ...xCols(X_COLS)], rows: [row("이 회사", (x) => x[3](by[d.stock])), row("중간값", (x, i) => x[0] === "회사" ? `비교 기업 ${ps.length}곳` : med[i]), ...ps.map((p) => row("비교 기업", (x) => x[3](p)))] });
     }
