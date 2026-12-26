@@ -191,7 +191,7 @@ function methodPage() {
     <h3><i class="ti ti-alert-triangle" aria-hidden="true"></i>약점 판정</h3>
     <p>비교 기업 중간값보다 5% 넘게 나쁘고, 유동비율·부채비율처럼 절대 기준이 있는 지표는 그 기준도 넘을 때만 약점으로 봅니다. 예를 들어 유동비율이 2배인 회사는 중간값보다 낮아도 약점이 아닙니다.</p>
     <h3><i class="ti ti-target-arrow" aria-hidden="true"></i>목표 설정</h3>
-    <p>3년 목표는 비교 기업 상위 25% 수준입니다. 과거 같은 업종에서 지금의 당사와 비슷하거나 더 나빴던 회사 중 3년 안에 그 수준에 도달한 회사가 10% 미만이면 중간 수준으로 낮춥니다. 사례가 5% 미만이면 전략에서 빼고 '보류한 과제'로 둡니다.</p>
+    <p>3년 목표는 대부분 비교 기업 중간값이고, 이미 중간값을 넘은 지표는 상위 25% 수준을 봅니다. 과거 같은 업종에서 지금의 당사와 비슷하거나 더 나빴던 회사 중 3년 안에 그 수준에 도달한 회사가 10% 미만이면 중간 수준으로 낮춥니다. 사례가 5% 미만이면 전략에서 빼고 '보류한 과제'로 둡니다.</p>
     <h3><i class="ti ti-list-check" aria-hidden="true"></i>체크리스트</h3>
     <p>전략마다 5개 점검 항목이 있습니다. 3개는 데이터로 자동 판정하고, 2개는 내부 자료가 필요해 '확인 필요'로 표시합니다. 자동 점검에서 주의 신호가 2개 이상이면 '근거 탄탄'입니다.</p>
     <h3><i class="ti ti-users" aria-hidden="true"></i>국민연금 고용 데이터</h3>
@@ -1593,6 +1593,7 @@ function findingsBox(fs, skip = 0) {
 
 function planSection(p) {
   if (!p) return "";
+  if (p.none) return `<div class="section plan"><h2 class="h2i"><i class="ti ti-map-2" aria-hidden="true"></i>앞으로 3년 과제</h2><p class="muted">같은 업권 중간값보다 뒤처진 지표가 없어 과제를 세우지 않았습니다.</p></div>`;
   if (!p.themes.length) return `<div class="section plan"><h2 class="h2i"><i class="ti ti-map-2" aria-hidden="true"></i>앞으로 3년 과제</h2><p class="muted">연간 숫자와 올해 숫자를 이어서 볼 수 없어 과제를 세우지 않았습니다. 다음 사업보고서가 나오면 다시 만듭니다.</p></div>`;
   const roles = p.segment_level && p.segments.length ? `<div class="chips2" style="margin-bottom:14px">${p.segments.map((l) => `<span class="pchip"><span class="role r-${(l.role || "").replace(/\s/g, "")}">${l.role}</span> <b>${esc(l.name)}</b> ${fmtPct(l.share)}${l.growth != null ? ` · ${fmtPct(l.growth, 1, true)}` : ""}</span>`).join("")}</div>` : "";
   // 같은 점수는 같은 순위
@@ -1793,7 +1794,7 @@ function finCompany(d, code) {
       </div>
     </div>
     <div class="card fin-note"><i class="ti ti-building-bank" aria-hidden="true"></i><div><b>금융사 · ${esc(d.fin_kind)}</b>
-      <p>${esc(d.kind_note)} 금융사는 예금·보험금처럼 고객 돈이 부채로 잡혀 부채비율로 판단하지 않고, 같은 업권 ${d.peer_n}곳과 수익성·비용·건전성을 비교합니다.</p></div></div>
+      <p>${esc(d.kind_note)} 금융사는 예금·보험금처럼 고객 돈이 부채로 잡혀 부채비율로 판단하지 않고, 같은 업권 ${d.peer_n}곳과 수익성·비용·건전성을 비교합니다. 금융사는 연간 실적만 다루며, 분기 실적과 감사의견은 아직 제공하지 않습니다.</p></div></div>
     ${d.profile && d.profile.business ? `<div class="section"><h2 class="h2i"><i class="ti ti-building" aria-hidden="true"></i>회사 소개</h2><p class="pf-biz">${esc(d.profile.business)}</p><p class="pf-src">출처: ${d.year} 사업보고서 'II. 사업의 내용 – 1. 사업의 개요'에서 옮김</p></div>` : ""}
     ${findingsBox(d.findings)}
     <h2 class="h2i"><i class="ti ti-chart-dots" aria-hidden="true"></i>핵심 지표 <span class="h-note">${d.year} 사업보고서 · 연도별 추이</span></h2>
